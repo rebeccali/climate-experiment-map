@@ -297,6 +297,7 @@ function renderDetails(record) {
   body.setAttribute("role", "region");
   body.setAttribute("aria-label", "Record information");
   details.replaceChildren(head, body);
+  const information = element("div", "detail-information");
 
   for (const [key, label] of fields[record.kind]) {
     if (key === "papers") {
@@ -308,17 +309,20 @@ function renderDetails(record) {
         if (title && author) item.append(element("span", "muted", author));
         list.append(item);
       }
-      body.append(detailSection(label, papers.length ? list : element("p", "muted", "No papers recorded.")));
+      const references = detailSection(label, papers.length ? list : element("p", "muted", "No papers recorded."));
+      references.classList.add("detail-references");
+      body.append(references);
     } else if (key === "source") {
       if (record.source || record.kind !== "platform") {
         const linkText = { platform: "Platform reference", method: "Read about this measurement", dataset: "Open dataset website" }[record.kind];
-        body.append(detailSection(label.replace(" URL", ""), safeLink(record.source, linkText + " ↗")));
+        information.append(detailSection(label.replace(" URL", ""), safeLink(record.source, linkText + " ↗")));
       }
     } else {
-      body.append(detailSection(label, element("p", record[key] ? "" : "muted", record[key] || "Unspecified")));
+      information.append(detailSection(label, element("p", record[key] ? "" : "muted", record[key] || "Unspecified")));
     }
   }
 
+  body.append(information);
   const related = graph.links.filter(([from, to]) => from === record.id || to === record.id);
   if (!related.length) return;
   const list = element("ul", "connections");
@@ -338,7 +342,7 @@ function renderDetails(record) {
     row.append(linkName, button("−", () => removeConnection(link), "icon", "Remove connection to " + other.title));
     list.append(row);
   }
-  body.append(detailSection("Connections", list));
+  information.append(detailSection("Connections", list));
 }
 
 function arrowPath(from, to, sameLane, skippedLane) {

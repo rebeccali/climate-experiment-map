@@ -309,20 +309,40 @@ a { color: var(--green); text-underline-offset: .2em; }
 .detail-tools { display: flex; flex: none; align-items: center; gap: 7px; }
 .record-type { display: block; margin-bottom: 3px; font-size: .69rem; font-weight: 670; color: var(--accent); }
 .detail-body {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
-  align-content: start;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.detail-body:has(.detail-references) {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 13fr);
+  grid-template-areas: "information references";
+  align-content: start;
+}
+.detail-information { grid-area: information; min-width: 0; }
+.detail-references { grid-area: references; min-width: 0; }
+.detail-body:has(.detail-references) .detail-information { border-right: 1px solid #edede6; }
+
+@media (max-width: 600px) {
+  .detail-body:has(.detail-references) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "references" "information";
+  }
+  .detail-body:has(.detail-references) .detail-information {
+    border-right: 0;
+    border-top: 1px solid #edede6;
+  }
+}
+
 .icon { min-width: 26px; height: 26px; font-size: 1.18rem; }
 .text-button { min-height: 25px; padding: 2px 6px; font-size: .76rem; color: var(--green); }
-.detail-section { padding: 11px 15px; border: solid #edede6; border-width: 0 1px 1px 0; font-size: .83rem; line-height: 1.48; overflow-wrap: anywhere; }
+.detail-section { padding: 11px 15px; border-bottom: 1px solid #edede6; font-size: .83rem; line-height: 1.48; overflow-wrap: anywhere; }
 .detail-section h3 { margin-bottom: 6px; font-size: .69rem; font-weight: 750; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .detail-section ul { margin: 0; padding: 0; list-style: none; }
-.papers li + li { margin-top: 10px; }
+.detail-section.detail-references { border-bottom: 0; }
+.papers a { font-size: .9rem; font-weight: 550; }
+.papers li + li { margin-top: 7px; padding-top: 7px; border-top: 1px solid #edede6; }
 .papers .muted { display: block; font-size: .75rem; }
 .connections li { display: flex; align-items: start; justify-content: space-between; gap: 6px; }
 .connections .text-button { text-align: left; padding-left: 0; display: block; }
