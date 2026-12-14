@@ -35,6 +35,9 @@ try {
 
 let activeTopic = "all";
 let selectedId = null;
+let selectedLink = null;
+let pathHighlight;
+let visibleLinks = [];
 let connecting = false;
 let originId = null;
 let pointerStart = null;
@@ -45,6 +48,7 @@ let diagram;
 let svg;
 let visible = new Map();
 const cards = new Map();
+const arrowControls = new Map();
 const filterButtons = new Map();
 const resizeObserver = new ResizeObserver(drawArrows);
 
@@ -89,6 +93,7 @@ function matchesTopic(node) {
 function openTopic(id) {
   activeTopic = id;
   selectedId = null;
+  selectedLink = null;
   stopConnecting();
   scroller.scrollLeft = 0;
   renderBoard();
@@ -98,12 +103,14 @@ function renderBoard() {
   resizeObserver.disconnect();
   visible = new Map(graph.nodes.filter(matchesTopic).map(node => [node.id, node]));
   cards.clear();
+  arrowControls.clear();
   for (const [id, control] of filterButtons) control.setAttribute("aria-pressed", String(id === activeTopic));
   diagram = element("div", "diagram");
   let lastRow = 5;
   svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "arrows");
-  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("role", "group");
+  svg.setAttribute("aria-label", "Connections between records");
   svg.innerHTML = '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m1 1 8 4-8 4" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>';
   diagram.append(svg);
 
@@ -167,23 +174,82 @@ function activate(id) {
     return;
   }
   selectedId = id;
+  selectedLink = null;
   renderSelection();
   if (matchMedia("(max-width: 760px)").matches) details.focus({ preventScroll: true });
 }
 
+function tracePaths(start, direction) {
+  const nodes = new Set();
+  const links = new Set();
+  if (!start) return { nodes, links };
+
+  nodes.add(start);
+  const queue = [start];
+  for (const id of queue) {
+    for (const link of visibleLinks) {
+      if (link === selectedLink || link[direction] !== id) continue;
+      links.add(link);
+      const next = link[1 - direction];
+      if (nodes.has(next)) continue;
+      nodes.add(next);
+      queue.push(next);
+    }
+  }
+  return { nodes, links };
+}
+
+function directionFor(item, upstream, downstream) {
+  if (upstream.has(item) && downstream.has(item)) return "both";
+  if (upstream.has(item)) return "upstream";
+  if (downstream.has(item)) return "downstream";
+  return "";
+}
+
 function renderSelection() {
+  visibleLinks = graph.links.filter(([from, to]) => visible.has(from) && visible.has(to));
   if (!visible.has(selectedId)) selectedId = null;
+  if (!visibleLinks.includes(selectedLink)) selectedLink = null;
   const selected = visible.get(selectedId);
+  const upstream = tracePaths(selectedLink?.[0] ?? selectedId, 1);
+  const downstream = tracePaths(selectedLink?.[1] ?? selectedId, 0);
+  upstream.nodes.delete(selectedId);
+  downstream.nodes.delete(selectedId);
+  pathHighlight = { upstream, downstream };
+
   for (const [id, card] of cards) {
+    card.dataset.path = directionFor(id, upstream.nodes, downstream.nodes);
     card.classList.toggle("selected", id === selectedId);
     card.classList.toggle("origin", id === originId);
     card.firstElementChild.setAttribute("aria-pressed", String(id === selectedId));
   }
+
+  const hasSelection = Boolean(selected || selectedLink);
+  $("#connection-legend").hidden = hasSelection;
+  $("#path-legend").hidden = !hasSelection;
+  $("#both-directions").hidden = ![...upstream.nodes].some(id => downstream.nodes.has(id));
+  const description = selected?.title ?? (selectedLink ? connectionLabel(selectedLink) : "");
+  const summary = hasSelection
+    ? description + " selected. " + upstream.nodes.size + " upstream and " + downstream.nodes.size + " downstream records highlighted."
+    : "";
+  if ($("#path-status").textContent !== summary) $("#path-status").textContent = summary;
+
   $("#connect").setAttribute("aria-pressed", String(connecting));
   $("#remove").disabled = !selected;
   details.hidden = !selected;
   if (selected) renderDetails(selected);
   drawArrows();
+}
+
+function connectionLabel([from, to]) {
+  return visible.get(from).title + " to " + visible.get(to).title;
+}
+
+function selectConnection(link) {
+  if (connecting) return;
+  selectedId = null;
+  selectedLink = selectedLink === link ? null : link;
+  renderSelection();
 }
 
 function section(label, content) {
@@ -256,6 +322,7 @@ function renderDetails(record) {
     const linkName = button(label, () => {
       if (!visible.has(other.id)) openTopic("all");
       selectedId = other.id;
+      selectedLink = null;
       renderSelection();
     }, "text-button");
     if (type === "context") linkName.title = "Study context";
@@ -290,26 +357,60 @@ function drawArrows() {
     const rect = rects.get(id);
     return { x: rect[side] - frame.left + offset, y: (rect.top + rect.bottom) / 2 - frame.top, bottom: rect.bottom - frame.top };
   }
-  svg.querySelectorAll(".edge").forEach(path => path.remove());
-  function appendPath(d, style) {
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("class", "edge " + style);
-    path.setAttribute("d", d);
-    path.setAttribute("marker-end", "url(#arrow)");
-    svg.append(path);
+  for (const [link, group] of arrowControls) {
+    if (visibleLinks.includes(link)) continue;
+    group.remove();
+    arrowControls.delete(link);
   }
-  for (const [from, to, type] of graph.links) {
-    if (!rects.has(from) || !rects.has(to)) continue;
+  for (const link of visibleLinks) {
+    const [from, to, type] = link;
     const step = columns.findIndex(col => col.id === visible.get(to).kind) - columns.findIndex(col => col.id === visible.get(from).kind);
     const departure = point(from, step < 0 ? "left" : "right");
     const arrival = point(to, step > 0 ? "left" : "right", step > 0 ? -3 : 3);
-    const active = selectedId === from || selectedId === to;
-    appendPath(arrowPath(departure, arrival, step === 0, Math.abs(step) > 1), (type ?? "") + (active ? " active" : ""));
+    const group = arrowControls.get(link) ?? createArrow(link);
+    const direction = directionFor(link, pathHighlight.upstream.links, pathHighlight.downstream.links);
+    group.dataset.path = direction;
+    group.setAttribute("aria-pressed", String(link === selectedLink));
+    const d = arrowPath(departure, arrival, step === 0, Math.abs(step) > 1);
+    group.firstElementChild.setAttribute("d", d);
+    group.lastElementChild.setAttribute("d", d);
+    group.lastElementChild.classList.toggle("context", type === "context");
   }
+
+  svg.querySelector(".preview")?.remove();
   if (cursor && rects.has(originId)) {
     const start = point(originId, "right");
-    appendPath(arrowPath(start, { x: cursor.x - frame.left, y: cursor.y - frame.top }), "active preview");
+    const preview = svgElement("path", "edge preview");
+    preview.setAttribute("d", arrowPath(start, { x: cursor.x - frame.left, y: cursor.y - frame.top }));
+    preview.setAttribute("marker-end", "url(#arrow)");
+    svg.append(preview);
   }
+}
+
+function svgElement(tag, className) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  node.setAttribute("class", className);
+  return node;
+}
+
+function createArrow(link) {
+  const group = svgElement("g", "connection-arrow");
+  group.setAttribute("role", "button");
+  group.setAttribute("tabindex", "0");
+  group.setAttribute("aria-label", "Highlight connection from " + connectionLabel(link));
+  group.addEventListener("click", () => selectConnection(link));
+  group.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    selectConnection(link);
+  });
+  const hit = svgElement("path", "edge-hit");
+  const line = svgElement("path", "edge");
+  line.setAttribute("marker-end", "url(#arrow)");
+  group.append(hit, line);
+  svg.append(group);
+  arrowControls.set(link, group);
+  return group;
 }
 
 function startConnecting(id = null) {
@@ -343,6 +444,7 @@ function finishConnection(target) {
   }
   graph.links.push([from, target, "context"]);
   selectedId = from;
+  selectedLink = null;
   stopConnecting("Connection added.");
   save();
   renderSelection();
@@ -450,6 +552,7 @@ form.addEventListener("submit", event => {
   graph.nodes = editing ? graph.nodes.map(node => node.id === editing.id ? record : node) : [...graph.nodes, record];
   if (!matchesTopic(record)) activeTopic = climateMap.topics.find(topic => topic.id === record.topic)?.group ?? record.topic;
   selectedId = record.id;
+  selectedLink = null;
   stopConnecting();
   editor.close();
   save();
@@ -476,6 +579,7 @@ window.addEventListener("keydown", event => {
   if (event.key !== "Escape" || editor.open) return;
   if (connecting) stopConnecting();
   else if (selectedId) details.querySelector(".drawer-tools .icon").click();
+  else if (selectedLink) selectConnection(selectedLink);
 });
 window.addEventListener("pointermove", event => {
   if (!pointerStart) return;

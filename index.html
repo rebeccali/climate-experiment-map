@@ -34,9 +34,15 @@
     <div class="workspace">
       <section class="board" aria-label="Flowchart">
         <div class="board-scroll" id="board-scroll" tabindex="0" role="region" aria-label="Scrollable diagram"></div>
+        <p id="path-status" class="sr-only" role="status"></p>
         <footer class="board-footer">
           <span id="count"></span>
-          <div class="legend"><span><i></i> Data lineage</span><span><i class="dashed"></i> Study context</span></div>
+          <div class="legend" id="connection-legend"><span><i></i> Data lineage</span><span><i class="dashed"></i> Study context</span></div>
+          <div class="legend" id="path-legend" hidden>
+            <span><i class="upstream"></i> Upstream</span>
+            <span><i class="downstream"></i> Downstream</span>
+            <span id="both-directions" hidden><i class="both"></i> Both directions</span>
+          </div>
         </footer>
       </section>
       <aside id="details" class="details" aria-label="Record details" hidden></aside>

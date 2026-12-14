@@ -5,6 +5,12 @@
   --line: #dcded3;
   --paper: #f8f8f2;
   --green: #244b3d;
+  --upstream: #416a9e;
+  --upstream-fill: #edf3fb;
+  --downstream: #95602d;
+  --downstream-fill: #fbf1e1;
+  --both-directions: #705798;
+  --both-fill: #f3edf9;
   --serif: Georgia, "Times New Roman", serif;
   font-family: system-ui, -apple-system, sans-serif;
   color: var(--ink);
@@ -186,7 +192,6 @@ a { color: var(--green); text-underline-offset: .2em; }
 .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .edge { fill: none; stroke: #718d81; stroke-width: 1.3; }
 .edge.context { stroke: #8b7a68; stroke-dasharray: 4 3; }
-.edge.active { stroke: #235948; stroke-width: 2; }
 .edge.preview { stroke-dasharray: 4 3; }
 .empty {
   position: absolute;
@@ -267,3 +272,30 @@ dialog::backdrop { background: #17251d62; }
   .legend { gap: 5px 8px; }
   .board-footer { padding-inline: 8px; }
 }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-path="upstream"] { --path-color: var(--upstream); --path-fill: var(--upstream-fill); }
+[data-path="downstream"] { --path-color: var(--downstream); --path-fill: var(--downstream-fill); }
+[data-path="both"] { --path-color: var(--both-directions); --path-fill: var(--both-fill); }
+.card[data-path]:not([data-path=""], .selected, .origin) {
+  border-color: color-mix(in srgb, var(--path-color) 55%, #fff);
+  border-left-color: var(--path-color);
+  background: var(--path-fill);
+}
+.edge-hit { fill: none; stroke: transparent; stroke-width: 13px; pointer-events: stroke; cursor: pointer; }
+.connection-arrow .edge { pointer-events: none; }
+.connection-arrow[data-path]:not([data-path=""]) .edge { stroke: var(--path-color); stroke-width: 2; }
+.connection-arrow:is(:hover, :focus-visible, [aria-pressed="true"]) .edge { stroke: #1e4c40; stroke-width: 2.6; }
+.connection-arrow:focus-visible { outline: none; }
+.connection-arrow:focus-visible .edge-hit { stroke: #e1eee5; stroke-width: 8px; }
+.edge.preview { stroke: #235948; stroke-width: 2; }
+.legend .upstream { border-color: var(--upstream); }
+.legend .downstream { border-color: var(--downstream); }
+.legend .both { border-color: var(--both-directions); }
