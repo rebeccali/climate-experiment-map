@@ -1,20 +1,52 @@
 const columns = [
-  { kind: "platform", label: "Observing platforms", singular: "Observing platform" },
-  { kind: "method", label: "Measurements", singular: "Measurement" },
-  { kind: "dataset", label: "Datasets", singular: "Dataset" },
+  { id: "platform", label: "Observing platforms", singular: "Observing platform", icon: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-35 12 12)"/>' },
+  { id: "method", label: "Measurements", singular: "Measurement", icon: '<path d="M3 12h4l2-5 4 10 2-5h6"/><path d="M4 20h16M4 4h16"/>' },
+  { id: "event", label: "Experiments & events", singular: "Experiment or event", icon: '<path d="m3 19 6-11 3 5 3-3 6 9H3ZM13 7l2-3m2 4 3-2"/>' },
+  { id: "dataset", label: "Datasets", singular: "Dataset", icon: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/>' },
 ];
+const fields = {
+  platform: [["period", "Service dates"], ["contributors", "Main contributors"], ["source", "Platform source URL"], ["papers", "Referenced papers"]],
+  method: [["description", "How it works"], ["measures", "What it can measure"], ["source", "Measurement reference URL"]],
+  event: [["description", "Summary"], ["papers", "Referenced papers"]],
+  dataset: [["description", "One-sentence summary"], ["source", "Dataset website URL"], ["papers", "Referenced papers"]],
+};
+const filters = [
+  { id: "all", label: "All topics" },
+  { id: "atmosphere", label: "Atmosphere" },
+  { id: "ice", label: "Ice sheets" },
+  climateMap.topics.find(topic => topic.id === "weathering"),
+];
+const storageKey = "climate-map-workspace-v1";
+const $ = selector => document.querySelector(selector);
+const scroller = $("#board-scroll");
+const details = $("#details");
+const editor = $("#editor");
+const form = $("#record-form");
+const status = $("#connection-status");
+const saveState = $("#save-state");
 
-const topics = document.querySelector("#topics");
-const mapScroll = document.querySelector("#map-scroll");
-const details = document.querySelector("#details");
-const experiments = document.querySelector("#experiments");
-const experimentList = document.querySelector("#experiment-list");
-const records = new Map([...climateMap.nodes, ...climateMap.experiments].map(record => [record.id, record]));
-const buttons = new Map();
+let graph = structuredClone({ nodes: climateMap.nodes, links: climateMap.links });
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (Array.isArray(saved?.nodes) && Array.isArray(saved?.links)) graph = saved;
+} catch {
+  saveState.textContent = "Browser storage unavailable";
+}
+
+let activeTopic = "all";
+let selectedId = null;
+let connecting = false;
+let originId = null;
+let pointerStart = null;
+let completedDrag = null;
+let cursor = null;
+let editing = null;
+let diagram;
 let svg;
-let activeLinks = [];
-let selected;
-let resizeObserver;
+let visible = new Map();
+const cards = new Map();
+const filterButtons = new Map();
+const resizeObserver = new ResizeObserver(drawArrows);
 
 function element(tag, className, label) {
   const node = document.createElement(tag);
@@ -23,198 +55,445 @@ function element(tag, className, label) {
   return node;
 }
 
-function recordButton(record) {
-  const button = element("button", "record " + (record.kind ?? "experiment"));
-  button.type = "button";
-  button.setAttribute("aria-controls", "details");
-  button.append(element("strong", "", record.title), element("span", "", record.subtitle ?? record.period));
-  button.addEventListener("click", () => {
-    select(record.id);
-    if (!record.kind || matchMedia("(max-width: 980px)").matches) {
-      details.scrollIntoView({ block: "nearest" });
-    }
-  });
-  buttons.set(record.id, button);
-  return button;
+function button(label, action, className, accessibleName) {
+  const control = element("button", className, label);
+  control.type = "button";
+  if (accessibleName) {
+    control.setAttribute("aria-label", accessibleName);
+    control.title = accessibleName;
+  }
+  control.addEventListener("click", action);
+  return control;
 }
 
-function drawLinks() {
-  if (!svg) return;
-  const frame = svg.getBoundingClientRect();
-  const sources = selected.kind ? [selected.id] : selected.related ?? [];
-  const highlighted = new Set();
-  const related = new Set(sources);
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(graph));
+    saveState.textContent = "Edits stay in this browser";
+  } catch {
+    saveState.textContent = "Edits will clear on reload";
+  }
+}
 
-  for (const start of sources) {
-    for (const origin of [0, 1]) {
-      const queue = [start];
-      const visited = new Set(queue);
-      for (const id of queue) {
-        for (const link of activeLinks) {
-          if (link[origin] !== id) continue;
-          highlighted.add(link);
-          const next = link[1 - origin];
-          related.add(next);
-          if (!visited.has(next)) {
-            visited.add(next);
-            queue.push(next);
-          }
+function showStatus(message, undo) {
+  status.hidden = !message;
+  status.replaceChildren(document.createTextNode(message ?? ""));
+  if (undo) status.append(" ", button("Undo", undo, "undo"));
+}
+
+function matchesTopic(node) {
+  return activeTopic === "all" || node.topic === activeTopic ||
+    climateMap.topics.some(topic => topic.id === node.topic && topic.group === activeTopic);
+}
+
+function openTopic(id) {
+  activeTopic = id;
+  selectedId = null;
+  stopConnecting();
+  scroller.scrollLeft = 0;
+  renderBoard();
+}
+
+function renderBoard() {
+  resizeObserver.disconnect();
+  visible = new Map(graph.nodes.filter(matchesTopic).map(node => [node.id, node]));
+  cards.clear();
+  for (const [id, control] of filterButtons) control.setAttribute("aria-pressed", String(id === activeTopic));
+  diagram = element("div", "diagram");
+  let lastRow = 5;
+  svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "arrows");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="m1 1 8 4-8 4" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>';
+  diagram.append(svg);
+
+  for (const column of columns) {
+    const lane = element("section", "lane " + column.id);
+    const head = element("header", "lane-header");
+    const icon = element("span", "lane-icon");
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">' + column.icon + '</svg>';
+    const heading = element("h2", "", column.label);
+    heading.id = "lane-" + column.id;
+    lane.setAttribute("aria-labelledby", heading.id);
+    head.append(icon, heading, button("+", () => openEditor(column.id), "lane-add", "Add " + column.singular.toLowerCase()));
+    lane.append(head);
+
+    const body = element("div", "lane-body");
+    const records = [...visible.values()].filter(record => record.kind === column.id)
+      .sort((a, b) => a.row - b.row);
+    let nextRow = 0;
+    for (const record of records) {
+      const row = Math.max(record.row, nextRow);
+      nextRow = row + 1;
+      lastRow = Math.max(lastRow, row);
+      const card = element("div", "card");
+      card.dataset.node = record.id;
+      card.style.gridRow = row + 1;
+      const control = button("", () => activate(record.id), "node");
+      control.setAttribute("aria-controls", "details");
+      control.append(element("strong", "", record.title));
+      if (record.subtitle) control.append(element("span", "", record.subtitle));
+      const port = button("↗", event => {
+        if (event.detail && completedDrag === record.id) {
+          completedDrag = null;
+          return;
         }
-      }
+        startConnecting(record.id);
+      }, "port", "Connect from " + record.title);
+      port.addEventListener("pointerdown", event => {
+        completedDrag = null;
+        if (event.button === 0) pointerStart = { id: record.id, x: event.clientX, y: event.clientY };
+      });
+      card.append(control, port);
+      cards.set(record.id, card);
+      body.append(card);
     }
+    lane.append(body);
+    diagram.append(lane);
   }
-
-  svg.querySelectorAll("path.edge").forEach(path => path.remove());
-  const orderedLinks = [...activeLinks.filter(link => !highlighted.has(link)), ...highlighted];
-  for (const link of orderedLinks) {
-    const from = buttons.get(link[0]).getBoundingClientRect();
-    const to = buttons.get(link[1]).getBoundingClientRect();
-    const x1 = from.right - frame.left;
-    const x2 = to.left - frame.left - 4;
-    const y1 = (from.top + from.bottom) / 2 - frame.top;
-    const y2 = (to.top + to.bottom) / 2 - frame.top;
-    const mid = (x1 + x2) / 2;
-    const isHighlighted = highlighted.has(link);
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("class", isHighlighted ? "edge active" : "edge");
-    path.setAttribute("marker-end", isHighlighted ? "url(#arrow-active)" : "url(#arrow)");
-    path.setAttribute("d", `M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`);
-    svg.append(path);
-  }
-
-  for (const [id, button] of buttons) {
-    button.classList.toggle("connected", related.has(id));
-  }
+  diagram.style.setProperty("--rows", lastRow + 1);
+  if (!visible.size) diagram.append(element("p", "empty", "No records for this topic yet. Use + to add one."));
+  scroller.replaceChildren(diagram);
+  const count = visible.size;
+  $("#count").textContent = count + (count === 1 ? " record" : " records");
+  resizeObserver.observe(diagram);
+  renderSelection();
 }
 
-function select(id) {
-  selected = records.get(id);
-  for (const [recordId, button] of buttons) {
-    button.setAttribute("aria-pressed", String(recordId === id));
-  }
-
-  const kind = columns.find(column => column.kind === selected.kind)?.singular ?? "Experiment or event";
-  const type = element("p", "record-type " + (selected.kind ?? ""), kind);
-  const subtitle = selected.subtitle ? element("p", "detail-subtitle", selected.subtitle) : null;
-  details.replaceChildren(type, element("h3", "", selected.title));
-  if (subtitle) details.append(subtitle);
-  details.append(element("p", "description", selected.description));
-
-  const facts = element("dl", "facts");
-  if (selected.kind === "platform") {
-    facts.append(element("dt", "", selected.period ? "Campaign period" : "Service dates"),
-      element("dd", "", selected.period ?? "Unspecified in the brief"));
-  } else if (selected.period) {
-    facts.append(element("dt", "", "Period"), element("dd", "", selected.period));
-  }
-  if (facts.childElementCount) details.append(facts);
-
-  const outgoing = activeLinks.filter(([from]) => from === id).map(([, to]) => to);
-  const incoming = activeLinks.filter(([, to]) => to === id).map(([from]) => from);
-  addRecordLinks(selected.kind === "platform" ? "Mapped measurements" : "Leads to", outgoing);
-  addRecordLinks("Observations from", incoming);
-  addRecordLinks("Related records", selected.related ?? []);
-
-  if (selected.papers?.length) {
-    const list = element("ul", "papers");
-    for (const paperId of selected.papers) {
-      const [author, title, url] = climateMap.papers[paperId];
-      const link = element("a", "", author);
-      link.href = url;
-      const item = element("li");
-      item.append(link, element("span", "", title));
-      list.append(item);
-    }
-    details.append(element("h4", "", "Referenced papers"), list);
-  }
-  drawLinks();
-}
-
-function addRecordLinks(heading, ids) {
-  if (!ids.length) return;
-  const list = element("ul", "record-links");
-  for (const id of ids) {
-    const button = element("button", "", records.get(id).title);
-    button.type = "button";
-    button.addEventListener("click", () => {
-      select(id);
-      buttons.get(id)?.focus({ preventScroll: true });
-    });
-    const item = element("li");
-    item.append(button);
-    list.append(item);
-  }
-  details.append(element("h4", "", heading), list);
-}
-
-function showTopic(topicId) {
-  const topic = climateMap.topics.find(item => item.id === topicId);
-  document.querySelector("#topic-title").textContent = topic.label;
-  document.querySelector("#topic-description").textContent = topic.description;
-  for (const button of topics.children) {
-    button.setAttribute("aria-pressed", String(button.dataset.topic === topicId));
-  }
-
-  resizeObserver?.disconnect();
-  buttons.clear();
-  svg = undefined;
-  mapScroll.replaceChildren();
-  mapScroll.removeAttribute("tabindex");
-  mapScroll.removeAttribute("role");
-  mapScroll.removeAttribute("aria-label");
-  mapScroll.scrollLeft = 0;
-  experimentList.replaceChildren();
-  const nodes = climateMap.nodes.filter(node => node.topic === topicId);
-  const topicIds = new Set(nodes.map(node => node.id));
-  activeLinks = climateMap.links.filter(([from, to]) => topicIds.has(from) && topicIds.has(to));
-  const events = climateMap.experiments.filter(experiment => experiment.topic === topicId);
-  experiments.hidden = !events.length;
-  for (const experiment of events) experimentList.append(recordButton(experiment));
-
-  if (!nodes.length) {
-    mapScroll.append(element("div", "empty", "No observation pathways are listed for this topic in the research brief."));
-    details.replaceChildren(element("h3", "", "Record details"),
-      element("p", "description", "Platform, measurement and dataset details will appear here when this topic has records."));
-    if (events.length) select(events[0].id);
+function activate(id) {
+  if (connecting) {
+    if (!originId) return startConnecting(id);
+    if (originId !== id) finishConnection(id);
     return;
   }
+  selectedId = id;
+  renderSelection();
+  if (matchMedia("(max-width: 760px)").matches) details.focus({ preventScroll: true });
+}
 
-  const grid = element("div", "graph");
-  for (const column of columns) {
-    const group = element("section", "column");
-    const heading = element("h3", "column-heading " + column.kind, column.label);
-    heading.id = "heading-" + column.kind;
-    group.setAttribute("aria-labelledby", heading.id);
-    group.append(heading);
-    for (const node of nodes.filter(node => node.kind === column.kind)) group.append(recordButton(node));
-    grid.append(group);
+function renderSelection() {
+  if (!visible.has(selectedId)) selectedId = null;
+  const selected = visible.get(selectedId);
+  for (const [id, card] of cards) {
+    card.classList.toggle("selected", id === selectedId);
+    card.classList.toggle("origin", id === originId);
+    card.firstElementChild.setAttribute("aria-pressed", String(id === selectedId));
+  }
+  $("#connect").setAttribute("aria-pressed", String(connecting));
+  $("#remove").disabled = !selected;
+  details.hidden = !selected;
+  if (selected) renderDetails(selected);
+  drawArrows();
+}
+
+function section(label, content) {
+  const container = element("section", "detail-section");
+  container.append(element("h3", "", label), content);
+  details.append(container);
+}
+
+function safeLink(url, label) {
+  try {
+    const parsed = new URL(url);
+    if (["https:", "http:"].includes(parsed.protocol)) {
+      const link = element("a", "", label);
+      link.href = parsed.href;
+      return link;
+    }
+  } catch {
+    // Omitted and malformed URLs have the same empty state.
+  }
+  return element("p", "muted", "No link recorded.");
+}
+
+function paperEntries(record) {
+  return (record.papers ?? []).map(paper => Array.isArray(paper) ? paper : climateMap.papers[paper]).filter(Boolean);
+}
+
+function renderDetails(record) {
+  const column = columns.find(item => item.id === record.kind);
+  const head = element("header", "drawer-head " + record.kind);
+  const top = element("div", "drawer-tools");
+  top.append(element("span", "record-type", column.singular));
+  top.append(button("Edit", () => openEditor(record.kind, record), "text-button"));
+  top.append(button("×", () => {
+    selectedId = null;
+    renderSelection();
+    cards.get(record.id)?.firstElementChild.focus({ preventScroll: true });
+  }, "icon", "Close record details"));
+  head.append(top, element("h2", "", record.title));
+  details.tabIndex = -1;
+  details.replaceChildren(head);
+
+  for (const [key, label] of fields[record.kind]) {
+    if (key === "papers") {
+      const papers = paperEntries(record);
+      const list = element("ul", "papers");
+      for (const [author, title, url] of papers) {
+        const item = element("li");
+        item.append(safeLink(url, title || author));
+        if (title && author) item.append(element("span", "muted", author));
+        list.append(item);
+      }
+      section(label, papers.length ? list : element("p", "muted", "No papers recorded."));
+    } else if (key === "source") {
+      if (record.source || record.kind !== "platform") section(label.replace(" URL", ""), safeLink(record.source,
+        { platform: "Platform reference", method: "Read about this measurement", dataset: "Open dataset website" }[record.kind] + " ↗"));
+    } else {
+      section(label, element("p", record[key] ? "" : "muted", record[key] || "Unspecified"));
+    }
   }
 
-  svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = `<defs>
-    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-      <path fill="#879e98" d="M 0 0 L 8 4 L 0 8 Z"/>
-    </marker>
-    <marker id="arrow-active" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-      <path fill="#247358" d="M 0 0 L 8 4 L 0 8 Z"/>
-    </marker>
-  </defs>`;
-  grid.prepend(svg);
-  mapScroll.append(grid);
-  mapScroll.tabIndex = 0;
-  mapScroll.setAttribute("role", "region");
-  mapScroll.setAttribute("aria-label", "Platform, measurement and dataset diagram");
-  select(nodes[0].id);
-  resizeObserver = new ResizeObserver(drawLinks);
-  resizeObserver.observe(grid);
+  const related = graph.links.filter(([from, to]) => from === record.id || to === record.id);
+  if (!related.length) return;
+  const list = element("ul", "connections");
+  for (const link of related) {
+    const [from, to, type] = link;
+    const other = graph.nodes.find(node => node.id === (from === record.id ? to : from));
+    if (!other) continue;
+    const row = element("li");
+    const label = (from === record.id ? "→ " : "← ") + other.title;
+    const linkName = button(label, () => {
+      if (!visible.has(other.id)) openTopic("all");
+      selectedId = other.id;
+      renderSelection();
+    }, "text-button");
+    if (type === "context") linkName.title = "Study context";
+    row.append(linkName, button("−", () => removeConnection(link), "icon", "Remove connection to " + other.title));
+    list.append(row);
+  }
+  section("Connections", list);
 }
 
-for (const topic of climateMap.topics) {
-  const button = element("button", "", topic.label);
-  button.type = "button";
-  button.dataset.topic = topic.id;
-  button.addEventListener("click", () => showTopic(topic.id));
-  topics.append(button);
+function arrowPath(from, to, sameLane, skippedLane) {
+  const end = to.x;
+  if (sameLane) {
+    const bend = Math.max(from.x, end) + 13;
+    return `M ${from.x} ${from.y} C ${bend} ${from.y}, ${bend} ${to.y}, ${end} ${to.y}`;
+  }
+  if (skippedLane) {
+    const sign = Math.sign(end - from.x);
+    const laneY = Math.max(from.bottom, to.bottom) + 15;
+    const startBend = from.x + sign * 12;
+    const endBend = end - sign * 12;
+    return `M ${from.x} ${from.y} Q ${startBend} ${from.y} ${startBend} ${laneY - 5} Q ${startBend} ${laneY} ${startBend + sign * 5} ${laneY} H ${endBend - sign * 5} Q ${endBend} ${laneY} ${endBend} ${laneY - 5} Q ${endBend} ${to.y} ${end} ${to.y}`;
+  }
+  const mid = (from.x + end) / 2;
+  return `M ${from.x} ${from.y} C ${mid} ${from.y}, ${mid} ${to.y}, ${end} ${to.y}`;
 }
-showTopic(climateMap.topics[0].id);
+
+function drawArrows() {
+  if (!svg) return;
+  const frame = svg.getBoundingClientRect();
+  const rects = new Map([...cards].map(([id, card]) => [id, card.getBoundingClientRect()]));
+  function point(id, side, offset = 0) {
+    const rect = rects.get(id);
+    return { x: rect[side] - frame.left + offset, y: (rect.top + rect.bottom) / 2 - frame.top, bottom: rect.bottom - frame.top };
+  }
+  svg.querySelectorAll(".edge").forEach(path => path.remove());
+  function appendPath(d, style) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("class", "edge " + style);
+    path.setAttribute("d", d);
+    path.setAttribute("marker-end", "url(#arrow)");
+    svg.append(path);
+  }
+  for (const [from, to, type] of graph.links) {
+    if (!rects.has(from) || !rects.has(to)) continue;
+    const step = columns.findIndex(col => col.id === visible.get(to).kind) - columns.findIndex(col => col.id === visible.get(from).kind);
+    const departure = point(from, step < 0 ? "left" : "right");
+    const arrival = point(to, step > 0 ? "left" : "right", step > 0 ? -3 : 3);
+    const active = selectedId === from || selectedId === to;
+    appendPath(arrowPath(departure, arrival, step === 0, Math.abs(step) > 1), (type ?? "") + (active ? " active" : ""));
+  }
+  if (cursor && rects.has(originId)) {
+    const start = point(originId, "right");
+    appendPath(arrowPath(start, { x: cursor.x - frame.left, y: cursor.y - frame.top }), "active preview");
+  }
+}
+
+function startConnecting(id = null) {
+  connecting = true;
+  originId = id;
+  showStatus(id ? "Select a destination for " + visible.get(id).title + ". Press Esc to cancel." :
+    "Select a starting box, then select a destination. You can also drag an arrow from a box.");
+  syncConnectionControls();
+}
+
+function stopConnecting(message) {
+  connecting = false;
+  originId = null;
+  cursor = null;
+  pointerStart = null;
+  showStatus(message);
+  syncConnectionControls();
+}
+
+function syncConnectionControls() {
+  $("#connect").setAttribute("aria-pressed", String(connecting));
+  for (const [id, card] of cards) card.classList.toggle("origin", id === originId);
+  drawArrows();
+}
+
+function finishConnection(target) {
+  const from = originId;
+  if (graph.links.some(([a, b]) => a === from && b === target)) {
+    stopConnecting("That connection already exists.");
+    return;
+  }
+  graph.links.push([from, target, "context"]);
+  selectedId = from;
+  stopConnecting("Connection added.");
+  save();
+  renderSelection();
+}
+
+function removeConnection(link) {
+  graph.links = graph.links.filter(item => item !== link);
+  save();
+  renderSelection();
+  showStatus("Connection removed.", () => {
+    if (!graph.links.some(([from, to]) => from === link[0] && to === link[1])) graph.links.push(link);
+    save();
+    renderSelection();
+    showStatus("Connection restored.");
+  });
+}
+
+function removeRecord() {
+  const record = visible.get(selectedId);
+  if (!record) return;
+  const deletedLinks = graph.links.filter(link => link.includes(record.id));
+  graph.nodes = graph.nodes.filter(node => node.id !== record.id);
+  graph.links = graph.links.filter(link => !deletedLinks.includes(link));
+  selectedId = null;
+  stopConnecting();
+  save();
+  renderBoard();
+  showStatus(record.title + " removed.", () => {
+    graph.nodes.push(record);
+    const ids = new Set(graph.nodes.map(node => node.id));
+    graph.links.push(...deletedLinks.filter(([from, to]) => ids.has(from) && ids.has(to)));
+    selectedId = record.id;
+    save();
+    renderBoard();
+    showStatus("Record restored.");
+  });
+}
+
+function openEditor(kind = columns[0].id, record = null) {
+  editing = record;
+  form.reset();
+  $("#editor-title").textContent = record ? "Edit record" : "Add record";
+  form.elements.kind.value = kind;
+  form.elements.topic.value = record?.topic ?? ({ all: "atmosphere", ice: "greenland" }[activeTopic] ?? activeTopic);
+  form.elements.title.value = record?.title ?? "";
+  form.elements.subtitle.value = record?.subtitle ?? "";
+  initialFields();
+  editor.showModal();
+  form.elements.title.focus();
+}
+
+function renderFields() {
+  const inputs = $("#kind-fields");
+  const values = Object.fromEntries([...inputs.querySelectorAll("[name]")].map(input => [input.name, input.value]));
+  inputs.replaceChildren();
+  for (const [key, label] of fields[form.elements.kind.value]) {
+    const field = element("label", "", label);
+    const multiline = ["description", "papers", "measures"].includes(key);
+    const input = element(multiline ? "textarea" : "input");
+    input.name = key;
+    input.maxLength = multiline ? 2400 : 400;
+    if (key === "source") input.type = "url";
+    if (key === "papers") {
+      input.placeholder = "Paper title | https://doi.org/…";
+      field.append(element("small", "", "One paper per line, with its title and URL separated by |."));
+    }
+    input.value = values[key] ?? "";
+    field.append(input);
+    inputs.append(field);
+  }
+}
+
+function initialFields() {
+  $("#kind-fields").replaceChildren();
+  renderFields();
+  if (!editing) return;
+  for (const [key] of fields[editing.kind]) {
+    form.elements[key].value = key === "papers" ? paperEntries(editing).map(([author, title, url]) =>
+      [title || author, url].join(" | ")).join("\n") : editing[key] ?? "";
+  }
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(form));
+  for (const key in values) values[key] = values[key].trim();
+  if (!values.title) return form.elements.title.focus();
+  if (values.papers) {
+    const lines = values.papers.split("\n").filter(line => line.trim());
+    const papers = lines.map(line => line.split("|").map(part => part.trim()));
+    if (!papers.every(([title, url]) => title && /^https?:\/\/\S+$/i.test(url ?? ""))) {
+      form.elements.papers.setCustomValidity("Use a paper title and an HTTP or HTTPS URL on each line.");
+      form.elements.papers.reportValidity();
+      return;
+    }
+    values.papers = values.papers === paperEntries(editing ?? {}).map(([author, title, url]) =>
+      [title || author, url].join(" | ")).join("\n") ? editing.papers : papers.map(([title, url]) => ["", title, url]);
+  } else {
+    values.papers = [];
+  }
+
+  const row = editing?.kind === values.kind && editing.topic === values.topic ? editing.row :
+    Math.max(-1, ...graph.nodes.filter(node => node.kind === values.kind && node.topic === values.topic).map(node => node.row)) + 1;
+  const record = { ...values, row, id: editing?.id ?? crypto.randomUUID() };
+  graph.nodes = editing ? graph.nodes.map(node => node.id === editing.id ? record : node) : [...graph.nodes, record];
+  if (!matchesTopic(record)) activeTopic = climateMap.topics.find(topic => topic.id === record.topic)?.group ?? record.topic;
+  selectedId = record.id;
+  stopConnecting();
+  editor.close();
+  save();
+  renderBoard();
+  cards.get(record.id)?.firstElementChild.focus({ preventScroll: true });
+});
+
+form.addEventListener("input", event => event.target.setCustomValidity?.(""));
+form.elements.kind.addEventListener("change", renderFields);
+for (const column of columns) form.elements.kind.add(new Option(column.singular, column.id));
+for (const topic of climateMap.topics) form.elements.topic.add(new Option(topic.label, topic.id));
+
+for (const filter of filters) {
+  const control = button(filter.label, () => openTopic(filter.id));
+  filterButtons.set(filter.id, control);
+  $("#topics").append(control);
+}
+$("#add").addEventListener("click", () => openEditor());
+$("#remove").addEventListener("click", removeRecord);
+$("#connect").addEventListener("click", () => connecting ? stopConnecting() : startConnecting());
+$("#cancel-edit").addEventListener("click", () => editor.close());
+$("#cancel-form").addEventListener("click", () => editor.close());
+window.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || editor.open) return;
+  if (connecting) stopConnecting();
+  else if (selectedId) details.querySelector(".drawer-tools .icon").click();
+});
+window.addEventListener("pointermove", event => {
+  if (!pointerStart) return;
+  if (!cursor && Math.hypot(pointerStart.x - event.clientX, pointerStart.y - event.clientY) < 5) return;
+  if (!cursor) startConnecting(pointerStart.id);
+  cursor = { x: event.clientX, y: event.clientY };
+  drawArrows();
+});
+window.addEventListener("pointerup", event => {
+  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-node]")?.dataset.node;
+  if (pointerStart && cursor) {
+    completedDrag = pointerStart.id;
+    if (target && originId !== target) finishConnection(target);
+    else stopConnecting();
+  }
+  pointerStart = null;
+});
+window.addEventListener("pointercancel", () => {
+  if (pointerStart) stopConnecting();
+});
+renderBoard();

@@ -7,11 +7,11 @@
 
 ## Map
 
-Arrange the evidence in three columns. Observing platforms appear at the left, measurement methods and instruments in the middle, and named datasets or products at the right. Use directional arrows for sourced connections. A measurement without a named product can end in the middle column. Give each method its own node so that different radar or optical techniques can be distinguished.
+Arrange the evidence in four columns for observing platforms, measurements, experiments and natural events, and datasets. Use directional arrows for sourced connections. Direct dataset links can bypass the event column. Dashed arrows show study context, such as a dataset used to analyse an event. Give each measurement method its own node so that different radar or optical techniques can be distinguished.
 
-Selecting a box reveals details in a side panel. A platform shows what it is, its payload, and any known service or campaign dates. A measurement gives a short account of how it works and what it observes. A dataset shows its version, coverage, and stated limitations where the sources give those details. Platforms and datasets link to the relevant papers. On small screens the panel sits below the diagram.
+Selecting a box opens a side panel. A platform shows its service dates, contributors, and papers. A measurement explains how it works, what it can measure, and where to learn more. A dataset shows a one-sentence summary, the product website, and papers. An event describes the evidence and links to its papers.
 
-Show experiments and natural events alongside the map. Each entry describes the evidence and links to its sources. Link campaigns to the observing platforms they actually used. Record when a paper uses a product as context instead of implying the product measured the phenomenon directly.
+Filter the diagram by topic. Use + to add a record, − to remove a selected record, and Connect or an arrow handle to draw a directional link between boxes. Browser edits are saved locally. Shared catalog changes go through the repository.
 
 ## Content structure
 
