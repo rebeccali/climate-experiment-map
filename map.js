@@ -10,13 +10,6 @@ const fields = {
   event: [["description", "Summary"], ["papers", "Referenced papers"]],
   dataset: [["description", "One-sentence summary"], ["source", "Dataset website URL"], ["papers", "Referenced papers"]],
 };
-const filters = [
-  { id: "all", label: "All topics" },
-  { id: "atmosphere", label: "Atmosphere" },
-  { id: "ice", label: "Ice sheets" },
-  climateMap.topics.find(topic => topic.id === "weathering"),
-];
-const storageKey = "climate-map-workspace-v1";
 const $ = selector => document.querySelector(selector);
 const scroller = $("#board-scroll");
 const details = $("#details");
@@ -24,16 +17,19 @@ const editor = $("#editor");
 const form = $("#record-form");
 const status = $("#connection-status");
 const saveState = $("#save-state");
+const topicEditor = $("#topic-editor");
+const topicForm = $("#topic-form");
+const adminDialog = $("#admin-dialog");
+const adminForm = $("#admin-form");
 
-let graph = structuredClone({ nodes: climateMap.nodes, links: climateMap.links });
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (Array.isArray(saved?.nodes) && Array.isArray(saved?.links)) graph = saved;
-} catch {
-  saveState.textContent = "Browser storage unavailable";
-}
-
-let activeTopic = "all";
+let graph = { topics: [], nodes: [], links: [] };
+let localDraft;
+let revision;
+let serverAvailable = false;
+let admin = false;
+let saving = false;
+let canUndo = false;
+const activeTopics = new Set();
 let selectedId = null;
 let selectedLink = null;
 let pathHighlight;
@@ -49,7 +45,6 @@ let svg;
 let visible = new Map();
 const cards = new Map();
 const arrowControls = new Map();
-const filterButtons = new Map();
 const resizeObserver = new ResizeObserver(drawArrows);
 
 function element(tag, className, label) {
@@ -70,32 +65,121 @@ function button(label, action, className, accessibleName) {
   return control;
 }
 
-function save() {
+function showStatus(message) {
+  status.hidden = !message;
+  status.textContent = message ?? "";
+}
+
+function canEdit() {
+  return admin && !saving;
+}
+
+function updateEditingControls() {
+  $("#account").hidden = !serverAvailable;
+  $("#account").textContent = admin ? "Sign out" : "Admin sign in";
+  $("#editing-actions").hidden = !admin;
+  $("#manage-topics").hidden = !admin;
+  $("#undo").disabled = !canEdit() || !canUndo;
+  $("#import-draft").hidden = !localDraft || !admin || JSON.stringify(localDraft) === JSON.stringify(graph);
+  saveState.textContent = saving ? "Saving…" : admin ? "Editing shared map" : "Read only";
+}
+
+async function api(route, data) {
+  const options = data === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  };
+  return fetch("api/" + route, { ...options, cache: "no-store" });
+}
+
+function setSnapshot(snapshot) {
+  ({ graph, revision, admin, canUndo } = snapshot);
+  for (const tag of activeTopics) {
+    if (!graph.topics.some(topic => topic.id === tag)) activeTopics.delete(tag);
+  }
+  updateEditingControls();
+  renderTopicFilter();
+  renderBoard();
+  if (topicEditor.open) renderTopicEditor();
+}
+
+async function writeGraph(route, changes, message, { onSuccess, error } = {}) {
+  if (!canEdit()) return;
+  saving = true;
+  if (error) error.textContent = "";
+  updateEditingControls();
+
+  function showError(text) {
+    if (error && error.closest("dialog").open) error.textContent = text;
+    else showStatus(text);
+  }
+
   try {
-    localStorage.setItem(storageKey, JSON.stringify(graph));
-    saveState.textContent = "Edits stay in this browser";
+    const response = await api(route, { revision, ...changes });
+    if (response.status === 409) {
+      if (editor.open) editor.close();
+      stopConnecting();
+      setSnapshot(await response.json());
+      showStatus("The map changed in another session. Review the latest version and try again.");
+    } else if (response.status === 401) {
+      if (editor.open) editor.close();
+      if (topicEditor.open) topicEditor.close();
+      stopConnecting();
+      const current = await api("map");
+      setSnapshot(await current.json());
+      showStatus("Your admin session ended. Sign in to edit.");
+    } else if (response.ok) {
+      const snapshot = await response.json();
+      onSuccess?.();
+      setSnapshot(snapshot);
+      showStatus(message);
+    } else {
+      showError(response.status === 422 ? "The map contains an invalid record, topic or connection." : "The change could not be saved.");
+    }
   } catch {
-    saveState.textContent = "Edits will clear on reload";
+    showError("Could not reach the server. Your changes were not confirmed.");
+  } finally {
+    saving = false;
+    updateEditingControls();
   }
 }
 
-function showStatus(message, undo) {
-  status.hidden = !message;
-  status.replaceChildren(document.createTextNode(message ?? ""));
-  if (undo) status.append(" ", button("Undo", undo, "undo"));
+function topicCheckbox(topic, checked, name) {
+  const label = element("label", "topic-check");
+  const checkbox = element("input");
+  checkbox.type = "checkbox";
+  checkbox.name = name;
+  checkbox.value = topic.id;
+  checkbox.checked = checked;
+  label.append(checkbox, element("span", "", topic.label));
+  return label;
+}
+
+function renderTopicFilter() {
+  updateTopicCount();
+  const list = $("#topics");
+  if (!graph.topics.length) {
+    list.replaceChildren(element("p", "topic-note", "No topics yet."));
+    return;
+  }
+  list.replaceChildren(...graph.topics.map(topic => topicCheckbox(topic, activeTopics.has(topic.id), "filter-topic")));
+}
+
+function updateTopicCount() {
+  $("#topic-count").textContent = activeTopics.size ? "(" + activeTopics.size + ")" : "";
 }
 
 function matchesTopic(node) {
-  return activeTopic === "all" || node.topic === activeTopic ||
-    climateMap.topics.some(topic => topic.id === node.topic && topic.group === activeTopic);
+  return !activeTopics.size || node.topics.some(topic => activeTopics.has(topic));
 }
 
-function openTopic(id) {
-  activeTopic = id;
+function applyTopicFilter() {
   selectedId = null;
   selectedLink = null;
   stopConnecting();
-  scroller.scrollLeft = 0;
+  scroller.scrollTo(0, 0);
+  updateTopicCount();
   renderBoard();
 }
 
@@ -104,7 +188,6 @@ function renderBoard() {
   visible = new Map(graph.nodes.filter(matchesTopic).map(node => [node.id, node]));
   cards.clear();
   arrowControls.clear();
-  for (const [id, control] of filterButtons) control.setAttribute("aria-pressed", String(id === activeTopic));
   diagram = element("div", "diagram");
   let lastRow = 5;
   svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -122,7 +205,8 @@ function renderBoard() {
     const heading = element("h2", "", column.label);
     heading.id = "lane-" + column.id;
     lane.setAttribute("aria-labelledby", heading.id);
-    head.append(icon, heading, button("+", () => openEditor(column.id), "lane-add", "Add " + column.singular.toLowerCase()));
+    head.append(icon, heading);
+    if (admin) head.append(button("+", () => openEditor(column.id), "lane-add", "Add " + column.singular.toLowerCase()));
     lane.append(head);
 
     const body = element("div", "lane-body");
@@ -151,7 +235,8 @@ function renderBoard() {
         completedDrag = null;
         if (event.button === 0) pointerStart = { id: record.id, x: event.clientX, y: event.clientY };
       });
-      card.append(control, port);
+      card.append(control);
+      if (admin) card.append(port);
       cards.set(record.id, card);
       body.append(card);
     }
@@ -159,7 +244,7 @@ function renderBoard() {
     diagram.append(lane);
   }
   diagram.style.setProperty("--rows", lastRow + 1);
-  if (!visible.size) diagram.append(element("p", "empty", "No records for this topic yet. Use + to add one."));
+  if (!visible.size) diagram.append(element("p", "empty", "No records match this filter."));
   scroller.replaceChildren(diagram);
   const count = visible.size;
   $("#count").textContent = count + (count === 1 ? " record" : " records");
@@ -285,7 +370,7 @@ function renderDetails(record) {
   const heading = element("div", "detail-heading");
   heading.append(element("span", "record-type", column.singular), element("h2", "", record.title));
   const tools = element("div", "detail-tools");
-  tools.append(button("Edit", () => openEditor(record.kind, record), "text-button"));
+  if (admin) tools.append(button("Edit", () => openEditor(record.kind, record), "text-button"));
   tools.append(button("×", () => {
     selectedId = null;
     renderSelection();
@@ -322,6 +407,12 @@ function renderDetails(record) {
     }
   }
 
+  const tags = graph.topics.filter(topic => record.topics.includes(topic.id));
+  if (tags.length) {
+    const list = element("ul", "record-tags");
+    for (const tag of tags) list.append(element("li", "", tag.label));
+    information.append(detailSection("Topics", list));
+  }
   body.append(information);
   const related = graph.links.filter(([from, to]) => from === record.id || to === record.id);
   if (!related.length) return;
@@ -333,13 +424,18 @@ function renderDetails(record) {
     const row = element("li");
     const label = (from === record.id ? "→ " : "← ") + other.title;
     const linkName = button(label, () => {
-      if (!visible.has(other.id)) openTopic("all");
+      if (!visible.has(other.id)) {
+        activeTopics.clear();
+        renderTopicFilter();
+        applyTopicFilter();
+      }
       selectedId = other.id;
       selectedLink = null;
       renderSelection();
     }, "text-button");
     if (type === "context") linkName.title = "Study context";
-    row.append(linkName, button("−", () => removeConnection(link), "icon", "Remove connection to " + other.title));
+    row.append(linkName);
+    if (admin) row.append(button("−", () => removeConnection(link), "icon", "Remove connection to " + other.title));
     list.append(row);
   }
   information.append(detailSection("Connections", list));
@@ -427,6 +523,7 @@ function createArrow(link) {
 }
 
 function startConnecting(id = null) {
+  if (!canEdit()) return;
   connecting = true;
   originId = id;
   showStatus(id ? "Select a destination for " + visible.get(id).title + ". Press Esc to cancel." :
@@ -455,53 +552,40 @@ function finishConnection(target) {
     stopConnecting("That connection already exists.");
     return;
   }
-  graph.links.push([from, target, "context"]);
   selectedId = from;
   selectedLink = null;
-  stopConnecting("Connection added.");
-  save();
-  renderSelection();
+  stopConnecting();
+  writeGraph("map", { graph: { ...graph, links: [...graph.links, [from, target, "context"]] } }, "Connection added.");
 }
 
 function removeConnection(link) {
-  graph.links = graph.links.filter(item => item !== link);
-  save();
-  renderSelection();
-  showStatus("Connection removed.", () => {
-    if (!graph.links.some(([from, to]) => from === link[0] && to === link[1])) graph.links.push(link);
-    save();
-    renderSelection();
-    showStatus("Connection restored.");
-  });
+  const updated = { ...graph, links: graph.links.filter(item => item !== link) };
+  writeGraph("map", { graph: updated }, "Connection removed.");
 }
 
 function removeRecord() {
   const record = visible.get(selectedId);
   if (!record) return;
-  const deletedLinks = graph.links.filter(link => link.includes(record.id));
-  graph.nodes = graph.nodes.filter(node => node.id !== record.id);
-  graph.links = graph.links.filter(link => !deletedLinks.includes(link));
-  selectedId = null;
-  stopConnecting();
-  save();
-  renderBoard();
-  showStatus(record.title + " removed.", () => {
-    graph.nodes.push(record);
-    const ids = new Set(graph.nodes.map(node => node.id));
-    graph.links.push(...deletedLinks.filter(([from, to]) => ids.has(from) && ids.has(to)));
-    selectedId = record.id;
-    save();
-    renderBoard();
-    showStatus("Record restored.");
+  const updated = {
+    ...graph,
+    nodes: graph.nodes.filter(node => node.id !== record.id),
+    links: graph.links.filter(link => !link.includes(record.id)),
+  };
+  writeGraph("map", { graph: updated }, record.title + " removed.", {
+    onSuccess: () => { selectedId = null; stopConnecting(); },
   });
 }
 
 function openEditor(kind = columns[0].id, record = null) {
+  if (!canEdit()) return;
   editing = record;
   form.reset();
+  $("#record-error").textContent = "";
   $("#editor-title").textContent = record ? "Edit record" : "Add record";
   form.elements.kind.value = kind;
-  form.elements.topic.value = record?.topic ?? ({ all: "atmosphere", ice: "greenland" }[activeTopic] ?? activeTopic);
+  const recordTopics = record?.topics ?? [...activeTopics];
+  $("#record-topics").replaceChildren(...graph.topics.map(topic =>
+    topicCheckbox(topic, recordTopics.includes(topic.id), "topics")));
   form.elements.title.value = record?.title ?? "";
   form.elements.subtitle.value = record?.subtitle ?? "";
   initialFields();
@@ -542,7 +626,11 @@ function initialFields() {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
-  const values = Object.fromEntries(new FormData(form));
+  if (!canEdit()) return;
+  const formData = new FormData(form);
+  const topics = formData.getAll("topics");
+  formData.delete("topics");
+  const values = Object.fromEntries(formData);
   for (const key in values) values[key] = values[key].trim();
   if (!values.title) return form.elements.title.focus();
   if (values.papers) {
@@ -559,32 +647,35 @@ form.addEventListener("submit", event => {
     values.papers = [];
   }
 
-  const row = editing?.kind === values.kind && editing.topic === values.topic ? editing.row :
-    Math.max(-1, ...graph.nodes.filter(node => node.kind === values.kind && node.topic === values.topic).map(node => node.row)) + 1;
-  const record = { ...values, row, id: editing?.id ?? crypto.randomUUID() };
-  graph.nodes = editing ? graph.nodes.map(node => node.id === editing.id ? record : node) : [...graph.nodes, record];
-  if (!matchesTopic(record)) activeTopic = climateMap.topics.find(topic => topic.id === record.topic)?.group ?? record.topic;
-  selectedId = record.id;
-  selectedLink = null;
-  stopConnecting();
-  editor.close();
-  save();
-  renderBoard();
-  cards.get(record.id)?.firstElementChild.focus({ preventScroll: true });
+  const row = editing?.kind === values.kind ? editing.row :
+    Math.max(-1, ...graph.nodes.filter(node => node.kind === values.kind).map(node => node.row)) + 1;
+  const record = { ...values, topics, row, id: editing?.id ?? crypto.randomUUID() };
+  const updated = { ...graph, nodes: editing ? graph.nodes.map(node => node.id === editing.id ? record : node) : [...graph.nodes, record] };
+  writeGraph("map", { graph: updated }, "Record saved.", {
+    error: $("#record-error"),
+    onSuccess: () => {
+      if (!matchesTopic(record)) activeTopics.clear();
+      selectedId = record.id;
+      selectedLink = null;
+      stopConnecting();
+      editor.close();
+    },
+  });
 });
 
 form.addEventListener("input", event => event.target.setCustomValidity?.(""));
 form.elements.kind.addEventListener("change", renderFields);
 for (const column of columns) form.elements.kind.add(new Option(column.singular, column.id));
-for (const topic of climateMap.topics) form.elements.topic.add(new Option(topic.label, topic.id));
 
-for (const filter of filters) {
-  const control = button(filter.label, () => openTopic(filter.id));
-  filterButtons.set(filter.id, control);
-  $("#topics").append(control);
-}
+$("#topics").addEventListener("change", event => {
+  const { checked, value } = event.target;
+  if (checked) activeTopics.add(value);
+  else activeTopics.delete(value);
+  applyTopicFilter();
+});
 $("#add").addEventListener("click", () => openEditor());
 $("#remove").addEventListener("click", removeRecord);
+$("#undo").addEventListener("click", () => writeGraph("undo", {}, "Last edit undone."));
 $("#connect").addEventListener("click", () => connecting ? stopConnecting() : startConnecting());
 $("#cancel-edit").addEventListener("click", () => editor.close());
 $("#cancel-form").addEventListener("click", () => editor.close());
@@ -613,4 +704,131 @@ window.addEventListener("pointerup", event => {
 window.addEventListener("pointercancel", () => {
   if (pointerStart) stopConnecting();
 });
-renderBoard();
+function renderTopicEditor() {
+  const list = $("#topic-list");
+  list.replaceChildren();
+  for (const topic of graph.topics) {
+    const item = element("li");
+    const control = button("−", () => {
+      const updated = {
+        ...graph,
+        topics: graph.topics.filter(tag => tag.id !== topic.id),
+        nodes: graph.nodes.map(node => ({ ...node, topics: node.topics.filter(id => id !== topic.id) })),
+      };
+      writeGraph("map", { graph: updated }, topic.label + " removed.", { error: $("#topic-error") });
+    }, "icon", "Remove topic " + topic.label);
+    item.append(element("span", "", topic.label), control);
+    list.append(item);
+  }
+}
+
+$("#manage-topics").addEventListener("click", () => {
+  if (!canEdit()) return;
+  $("#topic-filter").open = false;
+  $("#topic-error").textContent = "";
+  renderTopicEditor();
+  topicEditor.showModal();
+});
+
+topicForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const label = topicForm.elements.label.value.trim();
+  if (!label) return;
+  if (graph.topics.some(topic => topic.label.toLowerCase() === label.toLowerCase())) {
+    $("#topic-error").textContent = "A topic with that name already exists.";
+    return;
+  }
+  const topics = [...graph.topics, { id: crypto.randomUUID(), label }];
+  writeGraph("map", { graph: { ...graph, topics } }, label + " added.", {
+    error: $("#topic-error"), onSuccess: () => topicForm.reset(),
+  });
+});
+
+for (const control of document.querySelectorAll("[data-close]")) {
+  control.addEventListener("click", () => control.closest("dialog").close());
+}
+
+$("#account").addEventListener("click", async () => {
+  if (saving) return;
+  if (!admin) {
+    $("#login-error").textContent = "";
+    adminDialog.showModal();
+    return;
+  }
+  try {
+    const response = await api("logout", {});
+    if (!response.ok) throw new Error();
+    stopConnecting();
+    setSnapshot(await response.json());
+    showStatus("Signed out.");
+  } catch {
+    showStatus("Could not confirm sign-out. Try again.");
+  }
+});
+
+adminForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const control = adminForm.querySelector("[type=submit]");
+  if (control.disabled) return;
+  control.disabled = true;
+  $("#login-error").textContent = "";
+  try {
+    const response = await api("login", Object.fromEntries(new FormData(adminForm)));
+    if (response.ok) {
+      const snapshot = await response.json();
+      adminDialog.close();
+      setSnapshot(snapshot);
+      showStatus("Signed in as admin.");
+    } else {
+      $("#login-error").textContent = response.status === 429 ? "Too many attempts. Try again in a minute." : "Sign-in failed. Check your username and password.";
+    }
+  } catch {
+    $("#login-error").textContent = "Could not reach the server.";
+  } finally {
+    adminForm.elements.password.value = "";
+    control.disabled = false;
+  }
+});
+
+$("#import-draft").addEventListener("click", () => {
+  if (!localDraft || !canEdit() || !confirm("Replace the shared map with your old browser edits? You can undo the import.")) return;
+  writeGraph("map", { graph: localDraft }, "Browser edits imported.", { onSuccess: () => { localDraft = null; } });
+});
+
+async function start() {
+  try {
+    const response = await api("map");
+    if (response.ok && response.headers.get("Content-Type")?.includes("application/json")) {
+      serverAvailable = true;
+      setSnapshot(await response.json());
+      try {
+        const draft = JSON.parse(localStorage.getItem("climate-map-workspace-v1"));
+        if (Array.isArray(draft?.nodes) && Array.isArray(draft?.links)) {
+          const legacyTopics = [
+            { id: "atmosphere", label: "Atmosphere" }, { id: "greenland", label: "Greenland ice" },
+            { id: "antarctica", label: "Antarctic ice" }, { id: "weathering", label: "Rock weathering" },
+          ];
+          localDraft = {
+            topics: legacyTopics,
+            nodes: draft.nodes.map(({ topic, ...record }) => ({ ...record, topics: [topic] })),
+            links: draft.links,
+          };
+        }
+      } catch {
+        // Browser drafts are optional; the shared map still loads.
+      }
+      updateEditingControls();
+      return;
+    }
+  } catch {
+    // A static deployment can still show the catalog.
+  }
+  try {
+    const response = await fetch("seed-graph.json");
+    if (!response.ok) throw new Error();
+    setSnapshot({ graph: await response.json(), admin: false, canUndo: false });
+  } catch {
+    showStatus("Could not load the map. Refresh to try again.");
+  }
+}
+start();
