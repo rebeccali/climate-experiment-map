@@ -3,6 +3,7 @@
 import argparse
 from collections import deque
 from contextlib import closing, contextmanager
+from datetime import date
 from getpass import getpass
 from hashlib import sha256
 import json
@@ -30,6 +31,7 @@ COOKIE = "climate_admin"
 NODE_TEXT = {
     "id": 80, "kind": 12, "title": 100, "subtitle": 75, "period": 400,
     "contributors": 400, "source": 400, "description": 2400, "measures": 2400,
+    "status": 12, "lastUpdated": 10, "statusNote": 2400, "statusSource": 400,
 }
 
 
@@ -46,11 +48,25 @@ def valid_url(value):
     except ValueError:
         return False
 
+LIFECYCLE_FIELDS = {"launchYear", "status", "lastUpdated", "plannedUpdates", "statusNote", "statusSource"}
+
+
+def valid_year(value):
+    return type(value) is int and 1000 <= value <= 9999
+
+
+def valid_date(value):
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
 
 def valid_paper(value):
     return bool(valid_id(value)) or (
-        isinstance(value, list) and len(value) == 3 and
+        isinstance(value, list) and len(value) in {3, 4} and
         all(isinstance(part, str) and len(part) <= 500 for part in value[:2]) and valid_url(value[2])
+        and (len(value) == 3 or valid_year(value[3]))
     )
 
 
@@ -62,7 +78,7 @@ def valid_topic(topic):
 def valid_node(node, topic_ids):
     if not isinstance(node, dict) or not {"id", "kind", "title", "row", "topics"} <= node.keys():
         return False
-    if node.keys() - NODE_TEXT.keys() - {"row", "topics", "papers"}:
+    if node.keys() - NODE_TEXT.keys() - {"row", "topics", "papers", "launchYear", "plannedUpdates"}:
         return False
     for key, limit in NODE_TEXT.items():
         value = node.get(key, "")
@@ -78,7 +94,11 @@ def valid_node(node, topic_ids):
         isinstance(tags, list) and all(isinstance(tag, str) and tag in topic_ids for tag in tags)
         and len(set(tags)) == len(tags) and isinstance(papers, list) and len(papers) <= 100
         and all(valid_paper(paper) for paper in papers)
-        and (not node.get("source") or valid_url(node["source"]))
+        and all(not node.get(key) or valid_url(node[key]) for key in ("source", "statusSource"))
+        and ("launchYear" not in node or valid_year(node["launchYear"]))
+        and node.get("status", "") in {"", "active", "retired"}
+        and (not node.get("lastUpdated") or valid_date(node["lastUpdated"]))
+        and ("plannedUpdates" not in node or type(node["plannedUpdates"]) is bool)
     )
 
 
@@ -141,6 +161,22 @@ def configure_admin(state, username, destination):
     write_private(state / "admin.json", json.dumps({"username": username, "verifier": verifier}))
 
 
+def add_lifecycle_metadata(connection, seed):
+    if connection.execute("PRAGMA user_version").fetchone()[0] >= 1:
+        return
+    seed_by_id = {node["id"]: node for node in seed["nodes"]}
+    for row in connection.execute("SELECT id, graph FROM revisions").fetchall():
+        graph = json.loads(row["graph"])
+        for node in graph["nodes"]:
+            example = seed_by_id.get(node["id"], {})
+            if node["kind"] == example.get("kind"):
+                for key in LIFECYCLE_FIELDS & example.keys():
+                    node.setdefault(key, example[key])
+        connection.execute("UPDATE revisions SET graph = ? WHERE id = ?",
+                           (json.dumps(graph, ensure_ascii=False), row["id"]))
+    connection.execute("PRAGMA user_version = 1")
+
+
 def create_app(state, origin):
     url = urlsplit(origin)
     if (not url.hostname or url.username or url.path or url.query or url.fragment or
@@ -165,6 +201,7 @@ def create_app(state, origin):
         connection.execute(
             "INSERT OR IGNORE INTO revisions (id, graph) VALUES (1, ?)", (json.dumps(seed),)
         )
+        add_lifecycle_metadata(connection, seed)
 
     app = Flask(__name__, static_folder=None)
     app.config.update(TRUSTED_HOSTS=[url.hostname], MAX_CONTENT_LENGTH=MAX_BYTES)

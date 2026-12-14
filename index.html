@@ -39,13 +39,47 @@
       </div>
     </header>
     <div class="toolbar">
-      <details class="topic-filter" id="topic-filter">
-        <summary>Filter by topic <span id="topic-count"></span></summary>
-        <div class="topic-options">
-          <div class="topic-checks" id="topics" role="group" aria-label="Topics"></div>
-          <button type="button" id="manage-topics" hidden>Manage topics</button>
-        </div>
-      </details>
+      <div class="catalog-filters" role="group" aria-label="Map filters">
+        <details class="topic-filter" id="topic-filter">
+          <summary>Filter by topic <span id="topic-count"></span></summary>
+          <div class="topic-options">
+            <div class="topic-checks" id="topics" role="group" aria-label="Topics"></div>
+            <button type="button" id="manage-topics" hidden>Manage topics</button>
+          </div>
+        </details>
+        <details class="topic-filter range-filter" data-range="publication">
+          <summary>Publication year <span></span></summary>
+          <form class="topic-options year-options" aria-label="Publication year range">
+            <div class="year-bounds">
+              <label>From<input type="number" inputmode="numeric" name="from" min="1000" max="9999" placeholder="Any"></label>
+              <label>To<input type="number" inputmode="numeric" name="to" min="1000" max="9999" placeholder="Any"></label>
+            </div>
+            <p class="topic-note">Matches any referenced paper in the range.</p>
+            <button type="submit">Apply</button>
+            <button type="reset">Clear</button>
+          </form>
+        </details>
+        <details class="topic-filter range-filter" data-range="launch">
+          <summary>Project launch year <span></span></summary>
+          <form class="topic-options year-options" aria-label="Project launch year range">
+            <div class="year-bounds">
+              <label>From<input type="number" inputmode="numeric" name="from" min="1000" max="9999" placeholder="Any"></label>
+              <label>To<input type="number" inputmode="numeric" name="to" min="1000" max="9999" placeholder="Any"></label>
+            </div>
+            <p class="topic-note">Includes event years and the start of dataset coverage.</p>
+            <button type="submit">Apply</button>
+            <button type="reset">Clear</button>
+          </form>
+        </details>
+        <label class="status-filter">Status
+          <select id="status-filter">
+            <option value="">All statuses</option>
+            <option value="active">Active / maintained</option>
+            <option value="retired">Retired / completed</option>
+          </select>
+        </label>
+        <button type="button" id="clear-filters" hidden>Clear filters</button>
+      </div>
       <div class="actions" id="editing-actions" hidden>
         <button type="button" id="import-draft" hidden>Import local edits</button>
         <button type="button" id="undo" disabled><span aria-hidden="true">↶</span> Undo</button>

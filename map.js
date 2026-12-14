@@ -10,6 +10,12 @@ const fields = {
   event: [["description", "Summary"], ["papers", "Referenced papers"]],
   dataset: [["description", "One-sentence summary"], ["source", "Dataset website URL"], ["papers", "Referenced papers"]],
 };
+const lifecycleFields = {
+  platform: [["launchYear", "Launch or start year"], ["status", "Status"]],
+  event: [["launchYear", "Event or start year"], ["status", "Status"]],
+  dataset: [["launchYear", "Dataset start or coverage year"], ["lastUpdated", "Last verified update"], ["plannedUpdates", "Future updates"]],
+};
+const lifecycleNotes = [["statusNote", "Status or date notes"], ["statusSource", "Status or date source URL"]];
 const $ = selector => document.querySelector(selector);
 const scroller = $("#board-scroll");
 const details = $("#details");
@@ -30,6 +36,8 @@ let admin = false;
 let saving = false;
 let canUndo = false;
 const activeTopics = new Set();
+const ranges = { publication: null, launch: null };
+let statusFilter = "";
 let selectedId = null;
 let selectedLink = null;
 let pathHighlight;
@@ -174,7 +182,50 @@ function matchesTopic(node) {
   return !activeTopics.size || node.topics.some(topic => activeTopics.has(topic));
 }
 
-function applyTopicFilter() {
+function inRange(year, range) {
+  return Number.isInteger(year) && year >= (range.from ?? -Infinity) && year <= (range.to ?? Infinity);
+}
+
+function recordStatus(record, today = new Date()) {
+  if (record.kind !== "dataset") return record.status;
+  if (record.plannedUpdates === true) return "active";
+  if (!record.lastUpdated || record.lastUpdated > today.toISOString().slice(0, 10)) return undefined;
+  const cutoff = new Date(today);
+  cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 2);
+  if (cutoff.getUTCDate() !== today.getUTCDate()) cutoff.setUTCDate(0);
+  if (record.lastUpdated > cutoff.toISOString().slice(0, 10)) return "active";
+  return record.plannedUpdates === false ? "retired" : undefined;
+}
+
+function matchesFilters(node) {
+  return matchesTopic(node)
+    && (!ranges.publication || paperEntries(node).some(([, , , year]) => inRange(year, ranges.publication)))
+    && (!ranges.launch || inRange(node.launchYear, ranges.launch))
+    && (!statusFilter || recordStatus(node) === statusFilter);
+}
+
+function updateRangeLabel(filter, range) {
+  const label = filter.querySelector("summary span");
+  label.textContent = range?.from && range?.to ? (range.from === range.to ? range.from : range.from + "–" + range.to)
+    : range?.from ? "≥ " + range.from : range?.to ? "≤ " + range.to : "";
+}
+
+function clearFilters() {
+  activeTopics.clear();
+  statusFilter = "";
+  $("#status-filter").value = "";
+  for (const filter of document.querySelectorAll("[data-range]")) {
+    ranges[filter.dataset.range] = null;
+    for (const input of filter.querySelectorAll("input")) {
+      input.value = "";
+      input.setCustomValidity("");
+    }
+    updateRangeLabel(filter, null);
+  }
+  renderTopicFilter();
+}
+
+function applyFilters() {
   selectedId = null;
   selectedLink = null;
   stopConnecting();
@@ -185,7 +236,8 @@ function applyTopicFilter() {
 
 function renderBoard() {
   resizeObserver.disconnect();
-  visible = new Map(graph.nodes.filter(matchesTopic).map(node => [node.id, node]));
+  visible = new Map(graph.nodes.filter(matchesFilters).map(node => [node.id, node]));
+  $("#clear-filters").hidden = !(activeTopics.size || ranges.launch || ranges.publication || statusFilter);
   cards.clear();
   arrowControls.clear();
   diagram = element("div", "diagram");
@@ -388,10 +440,10 @@ function renderDetails(record) {
     if (key === "papers") {
       const papers = paperEntries(record);
       const list = element("ul", "papers");
-      for (const [author, title, url] of papers) {
+      for (const [author, title, url, year] of papers) {
         const item = element("li");
         item.append(safeLink(url, title || author));
-        if (title && author) item.append(element("span", "muted", author));
+        if (title && (author || year)) item.append(element("span", "muted", author || String(year)));
         list.append(item);
       }
       const references = detailSection(label, papers.length ? list : element("p", "muted", "No papers recorded."));
@@ -407,6 +459,24 @@ function renderDetails(record) {
     }
   }
 
+  if (record.launchYear) {
+    const yearLabel = lifecycleFields[record.kind]?.[0][1] ?? "Start year";
+    information.append(detailSection(yearLabel, element("p", "", String(record.launchYear))));
+  }
+  if (record.kind !== "method") {
+    const status = recordStatus(record);
+    const label = status === "active" ? (record.kind === "dataset" ? "Maintained" : "Active")
+      : status === "retired" ? (record.kind === "event" ? "Completed" : "Retired") : "Unknown";
+    const info = element("div", "lifecycle-status");
+    info.append(element("p", "", label));
+    if (record.lastUpdated) info.append(element("p", "muted", "Last verified update " + record.lastUpdated));
+    if (record.plannedUpdates !== undefined) {
+      info.append(element("p", "muted", record.plannedUpdates ? "Further updates planned" : "No further updates planned"));
+    }
+    if (record.statusNote) info.append(element("p", "", record.statusNote));
+    if (record.statusSource) info.append(safeLink(record.statusSource, "Status or date source ↗"));
+    information.append(detailSection("Status", info));
+  }
   const tags = graph.topics.filter(topic => record.topics.includes(topic.id));
   if (tags.length) {
     const list = element("ul", "record-tags");
@@ -425,9 +495,8 @@ function renderDetails(record) {
     const label = (from === record.id ? "→ " : "← ") + other.title;
     const linkName = button(label, () => {
       if (!visible.has(other.id)) {
-        activeTopics.clear();
-        renderTopicFilter();
-        applyTopicFilter();
+        clearFilters();
+        applyFilters();
       }
       selectedId = other.id;
       selectedLink = null;
@@ -597,16 +666,29 @@ function renderFields() {
   const inputs = $("#kind-fields");
   const values = Object.fromEntries([...inputs.querySelectorAll("[name]")].map(input => [input.name, input.value]));
   inputs.replaceChildren();
-  for (const [key, label] of fields[form.elements.kind.value]) {
+  const kind = form.elements.kind.value;
+  const specs = [...fields[kind], ...(lifecycleFields[kind] ?? []), ...(lifecycleFields[kind] ? lifecycleNotes : [])];
+  for (const [key, label] of specs) {
     const field = element("label", "", label);
-    const multiline = ["description", "papers", "measures"].includes(key);
-    const input = element(multiline ? "textarea" : "input");
+    const multiline = ["description", "papers", "measures", "statusNote"].includes(key);
+    const options = {
+      status: [["", "Unknown"], ["active", "Active"], ["retired", kind === "event" ? "Completed" : "Retired"]],
+      plannedUpdates: [["", "Unknown"], ["true", "Planned"], ["false", "None planned"]],
+    }[key];
+    const input = element(options ? "select" : multiline ? "textarea" : "input");
+    for (const [value, label] of options ?? []) input.add(new Option(label, value));
     input.name = key;
     input.maxLength = multiline ? 2400 : 400;
-    if (key === "source") input.type = "url";
+    if (["source", "statusSource"].includes(key)) input.type = "url";
+    if (key === "launchYear") {
+      input.type = "number";
+      input.min = "1000";
+      input.max = "9999";
+    }
+    if (key === "lastUpdated") input.type = "date";
     if (key === "papers") {
-      input.placeholder = "Paper title | https://doi.org/…";
-      field.append(element("small", "", "One paper per line, with its title and URL separated by |."));
+      input.placeholder = "Paper title | https://doi.org/… | 2026";
+      field.append(element("small", "", "One paper per line. Separate the title, URL and optional publication year with |."));
     }
     input.value = values[key] ?? "";
     field.append(input);
@@ -614,13 +696,17 @@ function renderFields() {
   }
 }
 
+function paperLine([author, title, url, year]) {
+  return [title || author, url, ...(year ? [year] : [])].join(" | ");
+}
+
 function initialFields() {
   $("#kind-fields").replaceChildren();
   renderFields();
   if (!editing) return;
-  for (const [key] of fields[editing.kind]) {
-    form.elements[key].value = key === "papers" ? paperEntries(editing).map(([author, title, url]) =>
-      [title || author, url].join(" | ")).join("\n") : editing[key] ?? "";
+  for (const field of $("#kind-fields").querySelectorAll("[name]")) {
+    field.value = field.name === "papers" ? paperEntries(editing).map(paperLine).join("\n")
+      : editing[field.name] ?? "";
   }
 }
 
@@ -633,16 +719,29 @@ form.addEventListener("submit", event => {
   const values = Object.fromEntries(formData);
   for (const key in values) values[key] = values[key].trim();
   if (!values.title) return form.elements.title.focus();
+  if (values.launchYear) values.launchYear = Number(values.launchYear);
+  else delete values.launchYear;
+  if (values.plannedUpdates) values.plannedUpdates = values.plannedUpdates === "true";
+  else delete values.plannedUpdates;
   if (values.papers) {
     const lines = values.papers.split("\n").filter(line => line.trim());
     const papers = lines.map(line => line.split("|").map(part => part.trim()));
-    if (!papers.every(([title, url]) => title && /^https?:\/\/\S+$/i.test(url ?? ""))) {
-      form.elements.papers.setCustomValidity("Use a paper title and an HTTP or HTTPS URL on each line.");
+    if (!papers.every(parts => {
+      const [title, url, year] = parts;
+      return parts.length <= 3 && title && /^https?:\/\/\S+$/i.test(url ?? "") && (!year || /^[1-9]\d{3}$/.test(year));
+    })) {
+      form.elements.papers.setCustomValidity("Use a title, an HTTP or HTTPS URL and an optional four-digit year on each line.");
       form.elements.papers.reportValidity();
       return;
     }
-    values.papers = values.papers === paperEntries(editing ?? {}).map(([author, title, url]) =>
-      [title || author, url].join(" | ")).join("\n") ? editing.papers : papers.map(([title, url]) => ["", title, url]);
+    const existing = new Map((editing?.papers ?? []).map(entry => {
+      const paper = Array.isArray(entry) ? entry : climateMap.papers[entry];
+      return [paper ? paperLine(paper) : "", entry];
+    }));
+    values.papers = papers.map(([title, url, year]) => {
+      const paper = ["", title, url, ...(year ? [Number(year)] : [])];
+      return existing.get(paperLine(paper)) ?? paper;
+    });
   } else {
     values.papers = [];
   }
@@ -654,7 +753,7 @@ form.addEventListener("submit", event => {
   writeGraph("map", { graph: updated }, "Record saved.", {
     error: $("#record-error"),
     onSuccess: () => {
-      if (!matchesTopic(record)) activeTopics.clear();
+      if (!matchesFilters(record)) clearFilters();
       selectedId = record.id;
       selectedLink = null;
       stopConnecting();
@@ -671,7 +770,57 @@ $("#topics").addEventListener("change", event => {
   const { checked, value } = event.target;
   if (checked) activeTopics.add(value);
   else activeTopics.delete(value);
-  applyTopicFilter();
+  applyFilters();
+});
+const dropdowns = [...document.querySelectorAll(".catalog-filters details")];
+for (const dropdown of dropdowns) {
+  dropdown.addEventListener("toggle", () => {
+    if (!dropdown.open) return;
+    for (const other of dropdowns) {
+      if (other !== dropdown) other.open = false;
+    }
+  });
+}
+document.addEventListener("click", event => {
+  for (const dropdown of dropdowns) {
+    if (!dropdown.contains(event.target)) dropdown.open = false;
+  }
+});
+
+for (const filter of document.querySelectorAll("[data-range]")) {
+  const rangeForm = filter.querySelector("form");
+  const { from, to } = rangeForm.elements;
+  const key = filter.dataset.range;
+  rangeForm.addEventListener("input", () => to.setCustomValidity(""));
+  rangeForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const fromYear = from.valueAsNumber;
+    const toYear = to.valueAsNumber;
+    if (fromYear > toYear) {
+      to.setCustomValidity("The end year must be at least the start year.");
+      to.reportValidity();
+      return;
+    }
+    ranges[key] = from.value || to.value ? { from: from.value ? fromYear : null, to: to.value ? toYear : null } : null;
+    updateRangeLabel(filter, ranges[key]);
+    filter.open = false;
+    applyFilters();
+  });
+  rangeForm.addEventListener("reset", () => {
+    to.setCustomValidity("");
+    ranges[key] = null;
+    updateRangeLabel(filter, null);
+    filter.open = false;
+    applyFilters();
+  });
+}
+$("#status-filter").addEventListener("change", event => {
+  statusFilter = event.target.value;
+  applyFilters();
+});
+$("#clear-filters").addEventListener("click", () => {
+  clearFilters();
+  applyFilters();
 });
 $("#add").addEventListener("click", () => openEditor());
 $("#remove").addEventListener("click", removeRecord);
@@ -680,7 +829,13 @@ $("#connect").addEventListener("click", () => connecting ? stopConnecting() : st
 $("#cancel-edit").addEventListener("click", () => editor.close());
 $("#cancel-form").addEventListener("click", () => editor.close());
 window.addEventListener("keydown", event => {
-  if (event.key !== "Escape" || editor.open) return;
+  if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+  const dropdown = dropdowns.find(item => item.open);
+  if (dropdown) {
+    dropdown.open = false;
+    dropdown.querySelector("summary").focus();
+    return;
+  }
   if (connecting) stopConnecting();
   else if (selectedId) details.querySelector(".detail-tools .icon").click();
   else if (selectedLink) selectConnection(selectedLink);
@@ -810,7 +965,12 @@ async function start() {
           ];
           localDraft = {
             topics: legacyTopics,
-            nodes: draft.nodes.map(({ topic, ...record }) => ({ ...record, topics: [topic] })),
+            nodes: draft.nodes.map(({ topic, ...record }) => {
+              const shared = graph.nodes.find(node => node.id === record.id && node.kind === record.kind);
+              const lifecycle = Object.fromEntries(["launchYear", "status", "lastUpdated", "plannedUpdates", "statusNote", "statusSource"]
+                .filter(key => shared?.[key] !== undefined).map(key => [key, shared[key]]));
+              return { ...record, ...lifecycle, topics: [topic] };
+            }),
             links: draft.links,
           };
         }

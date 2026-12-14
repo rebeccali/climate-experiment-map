@@ -32,7 +32,9 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 1997,
+      "status": "active"
     },
     {
       "id": "iss",
@@ -48,7 +50,9 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 1998,
+      "status": "active"
     },
     {
       "id": "aura",
@@ -66,7 +70,10 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 2004,
+      "status": "active",
+      "statusSource": "https://science.nasa.gov/missions/potential-evolution-of-the-aura-mission/"
     },
     {
       "id": "nexrad",
@@ -82,7 +89,11 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 1991,
+      "status": "active",
+      "statusNote": "First operational field use began in 1991.",
+      "statusSource": "https://www.roc.noaa.gov/public-documents/wsr88d/roc-nexrad-history.pdf#page=4"
     },
     {
       "id": "er2",
@@ -100,7 +111,9 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 1981,
+      "status": "active"
     },
     {
       "id": "ceres-radiometer",
@@ -193,7 +206,9 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 2019,
+      "status": "retired"
     },
     {
       "id": "pinatubo",
@@ -207,7 +222,10 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 1991,
+      "status": "retired",
+      "statusSource": "https://science.nasa.gov/earth/mount-pinatubo-philippines-erupted-26-years-ago/"
     },
     {
       "id": "tonga",
@@ -222,7 +240,10 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 2022,
+      "status": "retired",
+      "statusSource": "https://science.nasa.gov/mission/aura/evolution-of-an-underwater-volcano/"
     },
     {
       "id": "dcotss",
@@ -238,7 +259,10 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 2021,
+      "status": "retired",
+      "statusSource": "https://impact.earthdata.nasa.gov/casei/campaign/DCOTSS"
     },
     {
       "id": "ebaf",
@@ -253,7 +277,11 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 2000,
+      "lastUpdated": "2026-12-01",
+      "statusNote": "Maintenance status refers to the EBAF product family. The cited study uses Edition 4.1.",
+      "statusSource": "https://catalog.data.gov/dataset/ceres-energy-balanced-and-filled-ebaf-toa-monthly-means-data-in-netcdf-edition4-2-1"
     },
     {
       "id": "sage",
@@ -268,7 +296,10 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 2017,
+      "statusNote": "NASA has announced updates for Version 6. Maintenance of the Version 5.3 archive is unconfirmed.",
+      "statusSource": "https://science.nasa.gov/blogs/sage/2026/09/22/sage-iii-iss-science-team-meeting-highlights-advancements-in-aerosol-products-and-strong-global-partnerships-in-atmospheric-research/"
     },
     {
       "id": "mls",
@@ -285,7 +316,10 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 2004,
+      "plannedUpdates": true,
+      "statusSource": "https://mls.jpl.nasa.gov/eos-aura-mls/data.php"
     },
     {
       "id": "gridrad",
@@ -302,7 +336,11 @@
       ],
       "topics": [
         "atmosphere"
-      ]
+      ],
+      "launchYear": 1995,
+      "plannedUpdates": true,
+      "statusNote": "1995 is the start of archive coverage. The project announced continuing additions to GridRad-Severe.",
+      "statusSource": "https://gridrad.org/news.html"
     }
   ],
   "links": [
