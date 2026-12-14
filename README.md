@@ -2,7 +2,7 @@
 
 The public map supports topic tags, filters, record details, and path highlighting. Admins can edit the shared map and undo saved edits. The bundled catalog can also be served with any static HTTP server for read-only use.
 
-Publication year matches any cited paper within the selected bounds. Launch year uses the date a platform started, an event occurred, or dataset coverage began. Filters combine with the topic and status selections. A dataset is maintained when an update is planned or its latest verified update is less than two years old. It is retired when the last update was at least two years ago and no updates are planned. Missing maintenance evidence leaves status unknown.
+Publication year matches any cited paper within the selected bounds. Launch year uses the date a platform started, an event occurred, or dataset coverage began. Filters combine with the topic and status selections. Measurements stay visible under year and status filters when they match the topic selection. A dataset is maintained when an update is planned or its latest verified update is less than two years old. It is retired when the last update was at least two years ago and no updates are planned. Missing maintenance evidence leaves status unknown.
 
 ## Run the admin-enabled local preview
 

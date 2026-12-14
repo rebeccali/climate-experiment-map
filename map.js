@@ -198,8 +198,9 @@ function recordStatus(record, today = new Date()) {
 }
 
 function matchesFilters(node) {
-  return matchesTopic(node)
-    && (!ranges.publication || paperEntries(node).some(([, , , year]) => inRange(year, ranges.publication)))
+  if (!matchesTopic(node)) return false;
+  if (node.kind === "method") return true;
+  return (!ranges.publication || paperEntries(node).some(([, , , year]) => inRange(year, ranges.publication)))
     && (!ranges.launch || inRange(node.launchYear, ranges.launch))
     && (!statusFilter || recordStatus(node) === statusFilter);
 }
