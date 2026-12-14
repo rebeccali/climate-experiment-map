@@ -176,7 +176,10 @@ function activate(id) {
   selectedId = id;
   selectedLink = null;
   renderSelection();
-  if (matchMedia("(max-width: 760px)").matches) details.focus({ preventScroll: true });
+  const card = cards.get(id).getBoundingClientRect();
+  const chart = scroller.getBoundingClientRect();
+  const bottom = chart.top + scroller.clientHeight;
+  if (card.bottom > bottom) scroller.scrollTop += card.bottom - bottom + 8;
 }
 
 function tracePaths(start, direction) {
@@ -252,10 +255,10 @@ function selectConnection(link) {
   renderSelection();
 }
 
-function section(label, content) {
+function detailSection(label, content) {
   const container = element("section", "detail-section");
   container.append(element("h3", "", label), content);
-  details.append(container);
+  return container;
 }
 
 function safeLink(url, label) {
@@ -278,18 +281,22 @@ function paperEntries(record) {
 
 function renderDetails(record) {
   const column = columns.find(item => item.id === record.kind);
-  const head = element("header", "drawer-head " + record.kind);
-  const top = element("div", "drawer-tools");
-  top.append(element("span", "record-type", column.singular));
-  top.append(button("Edit", () => openEditor(record.kind, record), "text-button"));
-  top.append(button("×", () => {
+  const head = element("header", "detail-head " + record.kind);
+  const heading = element("div", "detail-heading");
+  heading.append(element("span", "record-type", column.singular), element("h2", "", record.title));
+  const tools = element("div", "detail-tools");
+  tools.append(button("Edit", () => openEditor(record.kind, record), "text-button"));
+  tools.append(button("×", () => {
     selectedId = null;
     renderSelection();
     cards.get(record.id)?.firstElementChild.focus({ preventScroll: true });
   }, "icon", "Close record details"));
-  head.append(top, element("h2", "", record.title));
-  details.tabIndex = -1;
-  details.replaceChildren(head);
+  head.append(heading, tools);
+  const body = element("div", "detail-body");
+  body.tabIndex = 0;
+  body.setAttribute("role", "region");
+  body.setAttribute("aria-label", "Record information");
+  details.replaceChildren(head, body);
 
   for (const [key, label] of fields[record.kind]) {
     if (key === "papers") {
@@ -301,12 +308,14 @@ function renderDetails(record) {
         if (title && author) item.append(element("span", "muted", author));
         list.append(item);
       }
-      section(label, papers.length ? list : element("p", "muted", "No papers recorded."));
+      body.append(detailSection(label, papers.length ? list : element("p", "muted", "No papers recorded.")));
     } else if (key === "source") {
-      if (record.source || record.kind !== "platform") section(label.replace(" URL", ""), safeLink(record.source,
-        { platform: "Platform reference", method: "Read about this measurement", dataset: "Open dataset website" }[record.kind] + " ↗"));
+      if (record.source || record.kind !== "platform") {
+        const linkText = { platform: "Platform reference", method: "Read about this measurement", dataset: "Open dataset website" }[record.kind];
+        body.append(detailSection(label.replace(" URL", ""), safeLink(record.source, linkText + " ↗")));
+      }
     } else {
-      section(label, element("p", record[key] ? "" : "muted", record[key] || "Unspecified"));
+      body.append(detailSection(label, element("p", record[key] ? "" : "muted", record[key] || "Unspecified")));
     }
   }
 
@@ -329,7 +338,7 @@ function renderDetails(record) {
     row.append(linkName, button("−", () => removeConnection(link), "icon", "Remove connection to " + other.title));
     list.append(row);
   }
-  section("Connections", list);
+  body.append(detailSection("Connections", list));
 }
 
 function arrowPath(from, to, sameLane, skippedLane) {
@@ -578,7 +587,7 @@ $("#cancel-form").addEventListener("click", () => editor.close());
 window.addEventListener("keydown", event => {
   if (event.key !== "Escape" || editor.open) return;
   if (connecting) stopConnecting();
-  else if (selectedId) details.querySelector(".drawer-tools .icon").click();
+  else if (selectedId) details.querySelector(".detail-tools .icon").click();
   else if (selectedLink) selectConnection(selectedLink);
 });
 window.addEventListener("pointermove", event => {

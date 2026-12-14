@@ -19,8 +19,21 @@
   </header>
   <main>
     <header class="workspace-header">
-      <h1>Climate observation pathways</h1>
-      <p>Explore the links between observing systems and the evidence they produce.</p>
+      <div class="hero-copy">
+        <h1>Climate observation pathways</h1>
+        <p>A working map of how we observe a changing planet.</p>
+      </div>
+      <div class="hero-views" aria-label="Earth observations from orbit">
+        <a class="hero-view ice-view" href="https://science.nasa.gov/photojournal/retreat-of-greenlands-jakobshavn-isbrae-glacier/">
+          <img src="assets/jakobshavn.webp" width="960" height="640" alt="Icebergs spilling from Jakobshavn Glacier into a dark Greenland fjord">
+          <span>Jakobshavn <b>NASA / USGS</b></span>
+        </a>
+        <a class="hero-view limb-view" href="https://science.nasa.gov/earth/earth-observatory/earths-limb-with-a-crescent-moon-150240/">
+          <img src="assets/earth-limb.webp" width="960" height="640" alt="Layers of Earth's atmosphere with a crescent moon above the horizon">
+          <span>Earth’s limb <b>NASA JSC</b></span>
+          <span class="sr-only">Image courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center.</span>
+        </a>
+      </div>
     </header>
     <div class="toolbar">
       <div class="filters" id="topics" role="group" aria-label="Filter by topic"></div>
@@ -30,10 +43,10 @@
         <button id="add" class="primary" type="button"><span aria-hidden="true">+</span> Add record</button>
       </div>
     </div>
-    <p class="connection-status" id="connection-status" role="status" hidden></p>
     <div class="workspace">
       <section class="board" aria-label="Flowchart">
         <div class="board-scroll" id="board-scroll" tabindex="0" role="region" aria-label="Scrollable diagram"></div>
+        <p class="connection-status" id="connection-status" role="status" hidden></p>
         <p id="path-status" class="sr-only" role="status"></p>
         <footer class="board-footer">
           <span id="count"></span>
