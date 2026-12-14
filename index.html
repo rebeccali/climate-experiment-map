@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore the relationships between climate observing platforms, measurement methods, datasets and published studies.">
+  <title>Climate Experiment Map</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="map-data.js"></script>
+  <script defer src="map.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap hero">
+      <h1>Climate Experiment Map</h1>
+      <p>Trace how climate observations become datasets.</p>
+      <nav class="topics" id="topics" aria-label="Map topics"></nav>
+    </div>
+  </header>
+  <main class="wrap workspace">
+    <div class="section-heading">
+      <h2 id="topic-title"></h2>
+      <p id="topic-description"></p>
+    </div>
+    <div class="workspace-grid">
+      <section class="map-card" aria-label="Observation pathways">
+        <div class="map-scroll" id="map-scroll"></div>
+      </section>
+      <aside class="details" id="details" aria-label="Selected record details" aria-live="polite"></aside>
+    </div>
+    <section id="experiments" class="experiments" aria-labelledby="experiment-heading" hidden>
+      <h2 id="experiment-heading">Experiments &amp; natural events</h2>
+      <div class="experiment-list" id="experiment-list"></div>
+    </section>
+    <noscript>Enable JavaScript to explore the interactive map.</noscript>
+  </main>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Local source material and private working files
+/SRM-brief.html
+/SRM-tables.zip
+/private/
+.DS_Store
+
+# Credentials and local configuration
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
