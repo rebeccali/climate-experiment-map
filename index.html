@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore the relationships between climate observing platforms, measurement methods, datasets and published studies.">
+  <meta name="description" content="Explore and connect climate observing platforms, measurements, experiments, and datasets.">
   <title>Climate Experiment Map</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="map-data.js"></script>
@@ -11,28 +11,141 @@
 </head>
 <body>
   <header class="masthead">
-    <div class="wrap hero">
-      <h1>Climate Experiment Map</h1>
-      <p>Trace how climate observations become datasets.</p>
-      <nav class="topics" id="topics" aria-label="Map topics"></nav>
+    <a class="brand" href="./" aria-label="Climate Experiment Map home">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12"/><ellipse cx="16" cy="16" rx="6" ry="12"/><path d="M4 16h24M7 9.5h18M7 22.5h18"/></svg>
+      <span>Climate Experiment Map</span>
+    </a>
+    <div class="account">
+      <span class="save-state" id="save-state">Read only</span>
+      <button type="button" id="account" hidden>Admin sign in</button>
     </div>
   </header>
-  <main class="wrap workspace">
-    <div class="section-heading">
-      <h2 id="topic-title"></h2>
-      <p id="topic-description"></p>
+  <main>
+    <header class="workspace-header">
+      <div class="hero-copy">
+        <h1>Climate observation pathways</h1>
+        <p>A working map of how we observe a changing planet.</p>
+      </div>
+      <div class="hero-views" aria-label="Earth observations from orbit">
+        <a class="hero-view ice-view" href="https://science.nasa.gov/photojournal/retreat-of-greenlands-jakobshavn-isbrae-glacier/">
+          <img src="assets/jakobshavn.webp" width="960" height="640" alt="Icebergs spilling from Jakobshavn Glacier into a dark Greenland fjord">
+          <span>Jakobshavn <b>NASA / USGS</b></span>
+        </a>
+        <a class="hero-view limb-view" href="https://science.nasa.gov/earth/earth-observatory/earths-limb-with-a-crescent-moon-150240/">
+          <img src="assets/earth-limb.webp" width="960" height="640" alt="Layers of Earth's atmosphere with a crescent moon above the horizon">
+          <span>Earth’s limb <b>NASA JSC</b></span>
+          <span class="sr-only">Image courtesy of the Earth Science and Remote Sensing Unit, NASA Johnson Space Center.</span>
+        </a>
+      </div>
+    </header>
+    <div class="toolbar">
+      <div class="catalog-filters" role="group" aria-label="Map filters">
+        <details class="topic-filter" id="topic-filter">
+          <summary>Filter by topic <span id="topic-count"></span></summary>
+          <div class="topic-options">
+            <div class="topic-checks" id="topics" role="group" aria-label="Topics"></div>
+            <button type="button" id="manage-topics" hidden>Manage topics</button>
+          </div>
+        </details>
+        <details class="topic-filter range-filter" data-range="publication">
+          <summary>Publication year <span></span></summary>
+          <form class="topic-options year-options" aria-label="Publication year range">
+            <div class="year-bounds">
+              <label>From<input type="number" inputmode="numeric" name="from" min="1000" max="9999" placeholder="Any"></label>
+              <label>To<input type="number" inputmode="numeric" name="to" min="1000" max="9999" placeholder="Any"></label>
+            </div>
+            <p class="topic-note">Matches any referenced paper in the range.</p>
+            <button type="submit">Apply</button>
+            <button type="reset">Clear</button>
+          </form>
+        </details>
+        <details class="topic-filter range-filter" data-range="launch">
+          <summary>Project launch year <span></span></summary>
+          <form class="topic-options year-options" aria-label="Project launch year range">
+            <div class="year-bounds">
+              <label>From<input type="number" inputmode="numeric" name="from" min="1000" max="9999" placeholder="Any"></label>
+              <label>To<input type="number" inputmode="numeric" name="to" min="1000" max="9999" placeholder="Any"></label>
+            </div>
+            <p class="topic-note">Includes event years and the start of dataset coverage.</p>
+            <button type="submit">Apply</button>
+            <button type="reset">Clear</button>
+          </form>
+        </details>
+        <label class="status-filter">Status
+          <select id="status-filter">
+            <option value="">All statuses</option>
+            <option value="active">Active / maintained</option>
+            <option value="retired">Retired / completed</option>
+          </select>
+        </label>
+        <button type="button" id="clear-filters" hidden>Clear filters</button>
+      </div>
+      <div class="actions" id="editing-actions" hidden>
+        <button type="button" id="import-draft" hidden>Import local edits</button>
+        <button type="button" id="undo" disabled><span aria-hidden="true">↶</span> Undo</button>
+        <button id="connect" type="button" aria-pressed="false"><span aria-hidden="true">↗</span> Connect</button>
+        <button id="remove" type="button" aria-label="Remove selected record" title="Remove selected record" disabled>−</button>
+        <button id="add" class="primary" type="button"><span aria-hidden="true">+</span> Add record</button>
+      </div>
     </div>
-    <div class="workspace-grid">
-      <section class="map-card" aria-label="Observation pathways">
-        <div class="map-scroll" id="map-scroll"></div>
+    <div class="workspace">
+      <section class="board" aria-label="Flowchart">
+        <div class="board-scroll" id="board-scroll" tabindex="0" role="region" aria-label="Scrollable diagram"></div>
+        <p class="connection-status" id="connection-status" role="status" hidden></p>
+        <p id="path-status" class="sr-only" role="status"></p>
+        <footer class="board-footer">
+          <span id="count"></span>
+          <div class="legend" id="connection-legend"><span><i></i> Data lineage</span><span><i class="dashed"></i> Study context</span></div>
+          <div class="legend" id="path-legend" hidden>
+            <span><i class="upstream"></i> Upstream</span>
+            <span><i class="downstream"></i> Downstream</span>
+            <span id="both-directions" hidden><i class="both"></i> Both directions</span>
+          </div>
+        </footer>
       </section>
-      <aside class="details" id="details" aria-label="Selected record details" aria-live="polite"></aside>
+      <aside id="details" class="details" aria-label="Record details" hidden></aside>
     </div>
-    <section id="experiments" class="experiments" aria-labelledby="experiment-heading" hidden>
-      <h2 id="experiment-heading">Experiments &amp; natural events</h2>
-      <div class="experiment-list" id="experiment-list"></div>
-    </section>
-    <noscript>Enable JavaScript to explore the interactive map.</noscript>
   </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="record-form">
+      <header class="dialog-header"><h2 id="editor-title"></h2><button type="button" id="cancel-edit" class="icon" aria-label="Close editor">×</button></header>
+      <div class="form-fields">
+        <label>Column<select name="kind"></select></label>
+        <fieldset class="record-topics">
+          <legend>Topics</legend>
+          <div class="topic-checks" id="record-topics"></div>
+        </fieldset>
+        <label>Title<input name="title" required maxlength="100"></label>
+        <label>Card subtitle<input name="subtitle" maxlength="75"></label>
+        <div id="kind-fields"></div>
+        <p class="form-error" id="record-error" role="alert"></p>
+      </div>
+      <footer class="dialog-footer"><button type="button" id="cancel-form">Cancel</button><button class="primary" type="submit">Save record</button></footer>
+    </form>
+  </dialog>
+  <dialog id="admin-dialog" aria-labelledby="admin-title">
+    <form id="admin-form">
+      <header class="dialog-header"><h2 id="admin-title">Admin sign in</h2><button type="button" class="icon" data-close aria-label="Close sign in">×</button></header>
+      <div class="form-fields">
+        <label>Username<input name="username" autocomplete="username" required maxlength="64"></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <p class="form-error" id="login-error" role="alert"></p>
+      </div>
+      <footer class="dialog-footer"><button class="primary" type="submit">Sign in</button></footer>
+    </form>
+  </dialog>
+  <dialog id="topic-editor" aria-labelledby="topic-editor-title">
+    <form id="topic-form">
+      <header class="dialog-header"><h2 id="topic-editor-title">Manage topics</h2><button type="button" class="icon" data-close aria-label="Close topic editor">×</button></header>
+      <div class="form-fields">
+        <label>New topic<input name="label" maxlength="64" required></label>
+        <p class="form-error" id="topic-error" role="alert"></p>
+        <ul class="topic-list" id="topic-list"></ul>
+        <p class="topic-note">Removing a topic keeps its records on the map.</p>
+      </div>
+      <footer class="dialog-footer"><button class="primary" type="submit">Add topic</button></footer>
+    </form>
+  </dialog>
+  <noscript>Enable JavaScript to use the interactive flowchart.</noscript>
 </body>
 </html>

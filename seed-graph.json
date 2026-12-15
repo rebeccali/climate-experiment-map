@@ -1,0 +1,428 @@
+{
+  "topics": [
+    {
+      "id": "atmosphere",
+      "label": "Atmosphere"
+    },
+    {
+      "id": "greenland",
+      "label": "Greenland ice"
+    },
+    {
+      "id": "antarctica",
+      "label": "Antarctic ice"
+    },
+    {
+      "id": "weathering",
+      "label": "Rock weathering"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ceres-platforms",
+      "kind": "platform",
+      "row": 0,
+      "title": "CERES satellite fleet",
+      "subtitle": "Multi-satellite observations",
+      "period": "First CERES instrument launched in 1997; dates vary by spacecraft.",
+      "contributors": "NASA Langley Research Center",
+      "source": "https://ceres.larc.nasa.gov/instruments/satellite-missions/",
+      "papers": [
+        "chen"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 1997,
+      "status": "active"
+    },
+    {
+      "id": "iss",
+      "kind": "platform",
+      "row": 1,
+      "title": "International Space Station",
+      "subtitle": "Orbital platform",
+      "period": "First module launched in 1998. SAGE III began operations in 2017.",
+      "contributors": "NASA, Roscosmos, ESA, JAXA and the Canadian Space Agency",
+      "source": "https://space.oscar.wmo.int/satelliteprogrammes/view/iss",
+      "papers": [
+        "chen"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 1998,
+      "status": "active"
+    },
+    {
+      "id": "aura",
+      "kind": "platform",
+      "row": 2,
+      "title": "Aura",
+      "subtitle": "Research satellite",
+      "period": "Launched 15 July 2004.",
+      "contributors": "NASA Goddard Space Flight Center and NASA Jet Propulsion Laboratory (MLS)",
+      "source": "https://science.nasa.gov/mission/aura/about-aura/",
+      "papers": [
+        "bowman",
+        "chen",
+        "waters"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 2004,
+      "status": "active",
+      "statusSource": "https://science.nasa.gov/missions/potential-evolution-of-the-aura-mission/"
+    },
+    {
+      "id": "nexrad",
+      "kind": "platform",
+      "row": 3,
+      "title": "NEXRAD network",
+      "subtitle": "Ground radar network",
+      "period": "Most sites deployed between 1991 and 1998.",
+      "contributors": "National Weather Service, Federal Aviation Administration and U.S. Air Force",
+      "source": "https://repository.library.noaa.gov/view/noaa/71986",
+      "papers": [
+        "bowman"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 1991,
+      "status": "active",
+      "statusNote": "First operational field use began in 1991.",
+      "statusSource": "https://www.roc.noaa.gov/public-documents/wsr88d/roc-nexrad-history.pdf#page=4"
+    },
+    {
+      "id": "er2",
+      "kind": "platform",
+      "row": 4,
+      "title": "NASA ER-2",
+      "subtitle": "High-altitude research aircraft",
+      "period": "NASA acquired its aircraft in 1981 and 1989; DCOTSS flights took place in 2021–22.",
+      "contributors": "NASA Armstrong Flight Research Center",
+      "source": "https://www.nasa.gov/centers-and-facilities/armstrong/er-2-aircraft/",
+      "papers": [
+        "bowman",
+        "shen",
+        "sharpe"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 1981,
+      "status": "active"
+    },
+    {
+      "id": "ceres-radiometer",
+      "kind": "method",
+      "row": 0,
+      "title": "Broadband radiometry",
+      "subtitle": "CERES radiometers",
+      "description": "A scanning radiometer measures radiance, the energy arriving from a given direction, over a broad wavelength band. CERES uses a shortwave channel for reflected sunlight and other channels for thermal and total radiation. Models of the angular pattern convert the directional observations to outgoing flux in watts per square metre.",
+      "measures": "Reflected solar and emitted thermal radiation. Comparing reflected shortwave flux with incoming sunlight yields planetary albedo.",
+      "source": "https://aqua.nasa.gov/ceres",
+      "topics": [
+        "atmosphere"
+      ]
+    },
+    {
+      "id": "occultation",
+      "kind": "method",
+      "row": 1,
+      "title": "Optical occultation",
+      "subtitle": "SAGE III spectrometer",
+      "description": "As the Sun rises or sets behind Earth's limb, a spectrometer records how much light passes through the atmosphere at different wavelengths and tangent altitudes. Comparing transmission against unobstructed sunlight and accounting for path geometry gives an altitude profile of extinction from absorption and scattering.",
+      "measures": "Aerosol extinction, optical depth and trace gases. Wavelength dependence constrains aerosol size.",
+      "source": "https://sage.larc.nasa.gov/missions/about-sage-iii-on-iss/",
+      "topics": [
+        "atmosphere"
+      ]
+    },
+    {
+      "id": "microwave",
+      "kind": "method",
+      "row": 2,
+      "title": "Microwave limb sounding",
+      "subtitle": "Microwave Limb Sounder (MLS)",
+      "description": "A passive microwave receiver looks sideways through the atmosphere. Molecules emit at characteristic frequencies, producing spectral lines. A retrieval algorithm compares those line shapes and intensities with a model of microwave propagation to estimate conditions at different heights.",
+      "measures": "Vertical profiles of temperature, water vapour and other trace gases, plus cloud ice from its effects on the signal.",
+      "source": "https://science.nasa.gov/mission/aura/about-aura/",
+      "topics": [
+        "atmosphere"
+      ]
+    },
+    {
+      "id": "weather-radar",
+      "kind": "method",
+      "row": 3,
+      "title": "Weather radar",
+      "subtitle": "WSR-88D reflectivity",
+      "description": "The WSR-88D antenna sends pulses of S-band microwaves and listens for echoes. The travel time gives range, and the strength of the echo gives reflectivity, conventionally plotted in dBZ. Scanning at several elevation angles maps a storm in three dimensions. Doppler shifts let the instrument estimate motion along the beam.",
+      "measures": "Precipitation structure, storm-top heights and radial velocity. Echo strength depends on particle size, number and phase.",
+      "source": "https://www.weather.gov/index.php/bmx/radar_aboutnwsradar_howdoesitwork",
+      "topics": [
+        "atmosphere"
+      ]
+    },
+    {
+      "id": "optical-sizing",
+      "kind": "method",
+      "row": 4,
+      "title": "Optical particle sizing",
+      "subtitle": "DPOPS particle spectrometer",
+      "description": "As individual aerosol particles pass through a laser beam, each produces a short pulse of scattered light. A calibration converts pulse height into an optical diameter. Particle shape and refractive index affect this estimate. Counting pulses in each size bin and dividing by the sampled air volume gives a size distribution.",
+      "measures": "Aerosol number concentration and optical size distribution. Related optical probes can measure cloud droplet size with suitable calibration.",
+      "source": "https://espo.nasa.gov/dcotss/instrument/DCOTSS_Portable_Optical_Particle_Spectrometer",
+      "topics": [
+        "atmosphere"
+      ]
+    },
+    {
+      "id": "mass-spectrometry",
+      "kind": "method",
+      "row": 5,
+      "title": "Laser mass spectrometry",
+      "subtitle": "PALMS-NG",
+      "description": "A laser pulse vaporises and ionises an aerosol particle. An electric field accelerates the ions into a flight tube. Their arrival times separate ions by mass-to-charge ratio. The resulting mass spectrum contains chemical fingerprints that can be used to classify individual particles.",
+      "measures": "Chemical markers of individual aerosol particles, including sulfate and material associated with combustion.",
+      "source": "https://espo.nasa.gov/atom/instrument/Particle_Analysis_By_Laser_Mass_Spectrometry",
+      "topics": [
+        "atmosphere"
+      ]
+    },
+    {
+      "id": "black-summer",
+      "kind": "event",
+      "row": 1,
+      "title": "Australian Black Summer",
+      "subtitle": "2019–20 · Natural event",
+      "description": "Fire-driven thunderstorms carried smoke into the stratosphere. Chen used extinction, temperature and shortwave flux records to study its effects.",
+      "papers": [
+        "chen",
+        "li"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 2019,
+      "status": "retired"
+    },
+    {
+      "id": "pinatubo",
+      "kind": "event",
+      "row": 2,
+      "title": "Pinatubo eruption",
+      "subtitle": "1991 · Natural event",
+      "description": "The brief uses Pinatubo as a sulfate comparison. The temperature analysis shows stratospheric warming and tropospheric cooling.",
+      "papers": [
+        "li"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 1991,
+      "status": "retired",
+      "statusSource": "https://science.nasa.gov/earth/mount-pinatubo-philippines-erupted-26-years-ago/"
+    },
+    {
+      "id": "tonga",
+      "kind": "event",
+      "row": 3,
+      "title": "Hunga Tonga eruption",
+      "subtitle": "2022 · Natural event",
+      "description": "The water-rich eruption showed prolonged stratospheric cooling in Li’s analysis. DCOTSS also conducted a separate survey flight.",
+      "papers": [
+        "li",
+        "bowman"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 2022,
+      "status": "retired",
+      "statusSource": "https://science.nasa.gov/mission/aura/evolution-of-an-underwater-volcano/"
+    },
+    {
+      "id": "dcotss",
+      "kind": "event",
+      "row": 4,
+      "title": "DCOTSS",
+      "subtitle": "2021–22 · Observing campaign",
+      "description": "Aircraft observations measured particles and atmospheric chemistry, balloons supplied vertical profiles, and satellite and ground radar observations provided context.",
+      "papers": [
+        "bowman",
+        "shen",
+        "sharpe"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 2021,
+      "status": "retired",
+      "statusSource": "https://impact.earthdata.nasa.gov/casei/campaign/DCOTSS"
+    },
+    {
+      "id": "ebaf",
+      "kind": "dataset",
+      "row": 0,
+      "title": "CERES EBAF",
+      "subtitle": "Edition 4.1",
+      "description": "Monthly 1° top-of-atmosphere shortwave flux fields used to compare observed regional radiation anomalies with simulations.",
+      "source": "https://ceres.larc.nasa.gov/data/",
+      "papers": [
+        "chen"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 2000,
+      "lastUpdated": "2026-12-01",
+      "statusNote": "Maintenance status refers to the EBAF product family. The cited study uses Edition 4.1.",
+      "statusSource": "https://catalog.data.gov/dataset/ceres-energy-balanced-and-filled-ebaf-toa-monthly-means-data-in-netcdf-edition4-2-1"
+    },
+    {
+      "id": "sage",
+      "kind": "dataset",
+      "row": 1,
+      "title": "SAGE III v5.3",
+      "subtitle": "Stratospheric aerosol extinction",
+      "description": "Multiwavelength extinction profiles used to estimate integrated stratospheric aerosol optical depth.",
+      "source": "https://asdc.larc.nasa.gov/project/SAGE%20III-ISS",
+      "papers": [
+        "chen"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 2017,
+      "statusNote": "NASA has announced updates for Version 6. Maintenance of the Version 5.3 archive is unconfirmed.",
+      "statusSource": "https://science.nasa.gov/blogs/sage/2026/09/22/sage-iii-iss-science-team-meeting-highlights-advancements-in-aerosol-products-and-strong-global-partnerships-in-atmospheric-research/"
+    },
+    {
+      "id": "mls",
+      "kind": "dataset",
+      "row": 2,
+      "title": "Aura MLS retrievals",
+      "subtitle": "Water vapour and temperature",
+      "description": "Vertical profiles used to compare water vapour with aircraft measurements and to study stratospheric temperature anomalies.",
+      "source": "https://mls.jpl.nasa.gov/eos-aura-mls/data.php",
+      "papers": [
+        "bowman",
+        "chen",
+        "waters"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 2004,
+      "plannedUpdates": true,
+      "statusSource": "https://mls.jpl.nasa.gov/eos-aura-mls/data.php"
+    },
+    {
+      "id": "gridrad",
+      "kind": "dataset",
+      "row": 3,
+      "title": "GridRad",
+      "subtitle": "Gridded weather radar",
+      "description": "Three-dimensional reflectivity fields built from NEXRAD volume scans and used to interpret storm structure and air-mass history.",
+      "source": "https://gridrad.org/data.html",
+      "papers": [
+        "bowman",
+        "shen",
+        "sharpe"
+      ],
+      "topics": [
+        "atmosphere"
+      ],
+      "launchYear": 1995,
+      "plannedUpdates": true,
+      "statusNote": "1995 is the start of archive coverage. The project announced continuing additions to GridRad-Severe.",
+      "statusSource": "https://gridrad.org/news.html"
+    }
+  ],
+  "links": [
+    [
+      "ceres-platforms",
+      "ceres-radiometer"
+    ],
+    [
+      "ceres-radiometer",
+      "ebaf"
+    ],
+    [
+      "iss",
+      "occultation"
+    ],
+    [
+      "occultation",
+      "sage"
+    ],
+    [
+      "aura",
+      "microwave"
+    ],
+    [
+      "microwave",
+      "mls"
+    ],
+    [
+      "nexrad",
+      "weather-radar"
+    ],
+    [
+      "weather-radar",
+      "gridrad"
+    ],
+    [
+      "er2",
+      "optical-sizing"
+    ],
+    [
+      "er2",
+      "mass-spectrometry"
+    ],
+    [
+      "occultation",
+      "black-summer",
+      "context"
+    ],
+    [
+      "black-summer",
+      "sage",
+      "context"
+    ],
+    [
+      "black-summer",
+      "ebaf",
+      "context"
+    ],
+    [
+      "black-summer",
+      "mls",
+      "context"
+    ],
+    [
+      "microwave",
+      "black-summer",
+      "context"
+    ],
+    [
+      "weather-radar",
+      "dcotss",
+      "context"
+    ],
+    [
+      "optical-sizing",
+      "dcotss",
+      "context"
+    ],
+    [
+      "mass-spectrometry",
+      "dcotss",
+      "context"
+    ]
+  ]
+}

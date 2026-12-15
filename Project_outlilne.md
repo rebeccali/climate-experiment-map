@@ -7,11 +7,11 @@
 
 ## Map
 
-Arrange the evidence in three columns. Observing platforms appear at the left, measurement methods and instruments in the middle, and named datasets or products at the right. Use directional arrows for sourced connections. A measurement without a named product can end in the middle column. Give each method its own node so that different radar or optical techniques can be distinguished.
+Arrange the evidence in four columns for observing platforms, measurements, experiments and natural events, and datasets. Use directional arrows for sourced connections. Direct dataset links can bypass the event column. Dashed arrows show study context, such as a dataset used to analyse an event. Give each measurement method its own node so that different radar or optical techniques can be distinguished.
 
-Selecting a box reveals details in a side panel. A platform shows what it is, its payload, and any known service or campaign dates. A measurement gives a short account of how it works and what it observes. A dataset shows its version, coverage, and stated limitations where the sources give those details. Platforms and datasets link to the relevant papers. On small screens the panel sits below the diagram.
+Selecting a box opens a side panel. A platform shows its service dates, contributors, and papers. A measurement explains how it works, what it can measure, and where to learn more. A dataset shows a one-sentence summary, the product website, and papers. An event describes the evidence and links to its papers.
 
-Show experiments and natural events alongside the map. Each entry describes the evidence and links to its sources. Link campaigns to the observing platforms they actually used. Record when a paper uses a product as context instead of implying the product measured the phenomenon directly.
+Filter the diagram by one or several topic tags. Admins use + to add a record, − to remove a selected record, and Connect or an arrow handle to draw links. The server stores shared edits and their revision history.
 
 ## Content structure
 
@@ -23,4 +23,4 @@ Show experiments and natural events alongside the map. Each entry describes the 
 
 The static site uses a small cross-section of the existing research brief and works without a build step. The atmosphere view demonstrates shortwave flux, aerosol extinction, temperature and water vapour sounding, weather radar, and aircraft particle sampling. The ice and marine rock weathering sections are visible with empty states until repository evidence is available. Bedmap and BedMachine are examples for a future sourced ice-sheet path.
 
-Open `index.html` locally or serve the folder with any static web host. Edit `map-data.js` to extend the catalog. Keep local research exports out of Git and use public scholarly links in the website.
+Serve the static files for a read-only view, or run the admin-enabled server described in the README. The seed graph lives in `seed-graph.json` and its paper catalog lives in `map-data.js`. Keep local research exports out of Git and use public scholarly links in the website.
