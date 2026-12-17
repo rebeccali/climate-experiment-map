@@ -32,6 +32,7 @@
       "contributors": "NASA Langley Research Center",
       "source": "https://ceres.larc.nasa.gov/instruments/satellite-missions/",
       "papers": [
+        "loeb-continuity",
         "chen"
       ],
       "topics": [
@@ -50,6 +51,8 @@
       "contributors": "NASA, Roscosmos, ESA, JAXA and the Canadian Space Agency",
       "source": "https://space.oscar.wmo.int/satelliteprogrammes/view/iss",
       "papers": [
+        "wang-sage",
+        "kovilakam-omps",
         "chen"
       ],
       "topics": [
@@ -89,6 +92,8 @@
       "contributors": "National Weather Service, Federal Aviation Administration and U.S. Air Force",
       "source": "https://repository.library.noaa.gov/view/noaa/71986",
       "papers": [
+        "crum-wsr88d",
+        "homeyer-gridrad",
         "bowman"
       ],
       "topics": [
@@ -129,6 +134,7 @@
       "contributors": "NASA Earth Observing System and NASA Langley CERES team",
       "source": "https://ceres.larc.nasa.gov/data/general-product-info/",
       "papers": [
+        "loeb-continuity",
         "loeb-ebaf"
       ],
       "topics": [
@@ -147,6 +153,7 @@
       "contributors": "NASA Earth Observing System and NASA Langley CERES team",
       "source": "https://ceres.larc.nasa.gov/data/general-product-info/",
       "papers": [
+        "loeb-continuity",
         "loeb-ebaf"
       ],
       "topics": [
@@ -165,6 +172,7 @@
       "contributors": "NOAA and NASA Joint Polar Satellite System and NASA Langley CERES team",
       "source": "https://ceres.larc.nasa.gov/data/general-product-info/",
       "papers": [
+        "loeb-continuity",
         "ceres-ed421"
       ],
       "topics": [
@@ -335,6 +343,7 @@
       "description": "Global monthly 1° fields of incoming solar and outgoing shortwave and longwave flux at the top of the atmosphere, used to derive planetary albedo and study changes in Earth’s energy budget.",
       "source": "https://doi.org/10.5067/TERRA-AQUA-NOAA20/CERES/EBAF-TOA_L3B004.2.1",
       "papers": [
+        "loeb-continuity",
         "loeb-ebaf",
         "ceres-ed421",
         "goessling-albedo",
@@ -346,7 +355,7 @@
       ],
       "launchYear": 2000,
       "lastUpdated": "2026-02-10",
-      "statusNote": "The current Edition 4.2.1 series uses NOAA-20 from April 2022. Chen et al. analyzed Edition 4.1.",
+      "statusNote": "The current Edition 4.2.1 series uses NOAA-20 from April 2022. Chen et al. analyzed Edition 4.1. Loeb et al. explain how overlapping observations were used to put the three satellite periods on a common basis.",
       "statusSource": "https://catalog.data.gov/dataset/ceres-energy-balanced-and-filled-ebaf-toa-monthly-means-data-in-netcdf-edition4-2-1"
     },
     {
@@ -355,17 +364,18 @@
       "row": 1,
       "title": "SAGE III v5.3",
       "subtitle": "Stratospheric aerosol extinction",
-      "description": "Multiwavelength extinction profiles used to estimate integrated stratospheric aerosol optical depth.",
+      "description": "Solar occultation measurements yield vertical aerosol extinction profiles at multiple wavelengths, which can be integrated to estimate stratospheric aerosol optical depth.",
       "source": "https://asdc.larc.nasa.gov/project/SAGE%20III-ISS",
       "papers": [
+        "kovilakam-omps",
         "chen"
       ],
       "topics": [
         "atmosphere"
       ],
       "launchYear": 2017,
-      "statusNote": "NASA has announced updates for Version 6. Maintenance of the Version 5.3 archive is unconfirmed.",
-      "statusSource": "https://science.nasa.gov/blogs/sage/2026/09/22/sage-iii-iss-science-team-meeting-highlights-advancements-in-aerosol-products-and-strong-global-partnerships-in-atmospheric-research/"
+      "statusNote": "NASA now processes new observations with Version 6.0. Version 5.3 is a legacy archive.",
+      "statusSource": "https://science.nasa.gov/mission/sage/sage-iii-iss/"
     },
     {
       "id": "mls",
@@ -393,9 +403,10 @@
       "row": 3,
       "title": "GridRad",
       "subtitle": "Gridded weather radar",
-      "description": "Three-dimensional reflectivity fields built from NEXRAD volume scans and used to interpret storm structure and air-mass history.",
+      "description": "Hourly three-dimensional reflectivity grids merge overlapping NEXRAD Level II scans across most of the contiguous U.S. GridRad v3.1 covers 1995–2017.",
       "source": "https://gridrad.org/data.html",
       "papers": [
+        "homeyer-gridrad",
         "bowman",
         "shen",
         "sharpe"

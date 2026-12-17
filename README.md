@@ -32,10 +32,10 @@ Copy backups somewhere separate from the host to protect against disk loss. Keep
 
 ## Research evidence
 
-Build a SQLite reference database from the reviewed albedo records. Use a new local output path for each build.
+Build a SQLite reference database from the reviewed albedo and observing-platform records. Use a new local output path for each build.
 
 ```sh
-sqlite3 -bail "$state_dir/albedo-evidence.sqlite3" < research/albedo.sql
+sqlite3 -bail "$state_dir/climate-evidence.sqlite3" ".read research/albedo.sql" ".read research/platforms.sql"
 ```
 
 Each finding has a stable ID, a claim type, scope, and any interpretation limits. Evidence links a finding to a public source and the figure, section, or table supporting it. Map targets use the graph's node IDs. A second ID identifies an arrow supported by the finding. The database records research findings separately from editable map revisions.
