@@ -5,7 +5,7 @@ import unittest
 
 from werkzeug.security import generate_password_hash
 
-from server import create_app, database
+from server import ROOT, create_app, database
 
 
 class MapServerTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class MapServerTests(unittest.TestCase):
     def test_public_view_can_read_but_cannot_write(self):
         initial = self.snapshot()
         self.assertFalse(initial["admin"])
-        self.assertEqual(len(initial["graph"]["nodes"]), 19)
+        self.assertEqual(initial["graph"], json.loads((ROOT / "seed-graph.json").read_text()))
         for route in ("map", "undo"):
             self.assertEqual(self.post(route, initial).status_code, 401)
         for name in ("/admin.json", "/graph.sqlite3", "/.git/config", "/SRM-brief.html"):
