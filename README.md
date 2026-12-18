@@ -29,3 +29,22 @@ To take a separate SQLite backup while the site is running:
 ```
 
 Copy backups somewhere separate from the host to protect against disk loss. Keep the database and all credential files private. The public server only serves its listed site assets and API routes.
+
+## Research evidence
+
+Build a SQLite reference database from the reviewed albedo and observing-platform records. Use a new local output path for each build.
+
+```sh
+sqlite3 -bail "$state_dir/climate-evidence.sqlite3" ".read research/albedo.sql" ".read research/platforms.sql"
+```
+
+Each finding has a stable ID, a claim type, scope, and any interpretation limits. Evidence links a finding to a public source and the figure, section, or table supporting it. Map targets use the graph's node IDs. A second ID identifies an arrow supported by the finding. The database records research findings separately from editable map revisions.
+
+```sql
+SELECT f.kind, f.statement, f.scope, f.qualification, e.locator, s.doi, s.url
+FROM findings AS f
+JOIN evidence AS e ON e.finding_id = f.id
+JOIN sources AS s ON s.id = e.source_id
+WHERE f.topic = 'albedo'
+ORDER BY f.id, s.id;
+```

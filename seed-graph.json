@@ -5,6 +5,10 @@
       "label": "Atmosphere"
     },
     {
+      "id": "albedo",
+      "label": "Albedo"
+    },
+    {
       "id": "greenland",
       "label": "Greenland ice"
     },
@@ -28,6 +32,7 @@
       "contributors": "NASA Langley Research Center",
       "source": "https://ceres.larc.nasa.gov/instruments/satellite-missions/",
       "papers": [
+        "loeb-continuity",
         "chen"
       ],
       "topics": [
@@ -46,6 +51,8 @@
       "contributors": "NASA, Roscosmos, ESA, JAXA and the Canadian Space Agency",
       "source": "https://space.oscar.wmo.int/satelliteprogrammes/view/iss",
       "papers": [
+        "wang-sage",
+        "kovilakam-omps",
         "chen"
       ],
       "topics": [
@@ -85,6 +92,8 @@
       "contributors": "National Weather Service, Federal Aviation Administration and U.S. Air Force",
       "source": "https://repository.library.noaa.gov/view/noaa/71986",
       "papers": [
+        "crum-wsr88d",
+        "homeyer-gridrad",
         "bowman"
       ],
       "topics": [
@@ -116,16 +125,74 @@
       "status": "active"
     },
     {
+      "id": "terra",
+      "kind": "platform",
+      "row": 5,
+      "title": "Terra",
+      "subtitle": "CERES FM1 and FM2",
+      "period": "Launched December 1999. CERES FM1 observations began in February 2000.",
+      "contributors": "NASA Earth Observing System and NASA Langley CERES team",
+      "source": "https://ceres.larc.nasa.gov/data/general-product-info/",
+      "papers": [
+        "loeb-continuity",
+        "loeb-ebaf"
+      ],
+      "topics": [
+        "atmosphere",
+        "albedo"
+      ],
+      "launchYear": 1999
+    },
+    {
+      "id": "aqua",
+      "kind": "platform",
+      "row": 6,
+      "title": "Aqua",
+      "subtitle": "CERES FM3 and FM4",
+      "period": "Launched May 2002. CERES FM3 observations began in June 2002.",
+      "contributors": "NASA Earth Observing System and NASA Langley CERES team",
+      "source": "https://ceres.larc.nasa.gov/data/general-product-info/",
+      "papers": [
+        "loeb-continuity",
+        "loeb-ebaf"
+      ],
+      "topics": [
+        "atmosphere",
+        "albedo"
+      ],
+      "launchYear": 2002
+    },
+    {
+      "id": "noaa-20",
+      "kind": "platform",
+      "row": 7,
+      "title": "NOAA-20",
+      "subtitle": "CERES FM6",
+      "period": "Launched November 2017. CERES FM6 observations began in January 2018.",
+      "contributors": "NOAA and NASA Joint Polar Satellite System and NASA Langley CERES team",
+      "source": "https://ceres.larc.nasa.gov/data/general-product-info/",
+      "papers": [
+        "loeb-continuity",
+        "ceres-ed421"
+      ],
+      "topics": [
+        "atmosphere",
+        "albedo"
+      ],
+      "launchYear": 2017
+    },
+    {
       "id": "ceres-radiometer",
       "kind": "method",
       "row": 0,
       "title": "Broadband radiometry",
       "subtitle": "CERES radiometers",
-      "description": "A scanning radiometer measures radiance, the energy arriving from a given direction, over a broad wavelength band. CERES uses a shortwave channel for reflected sunlight and other channels for thermal and total radiation. Models of the angular pattern convert the directional observations to outgoing flux in watts per square metre.",
-      "measures": "Reflected solar and emitted thermal radiation. Comparing reflected shortwave flux with incoming sunlight yields planetary albedo.",
-      "source": "https://aqua.nasa.gov/ceres",
+      "description": "A scanning radiometer records radiance, the brightness of a scene in a particular direction. CERES measures reflected sunlight in a broadband shortwave channel (0.3–5 µm). Because clouds, oceans and land reflect differently with viewing angle, angular distribution models convert radiance into outgoing flux in watts per square metre.",
+      "measures": "Reflected shortwave and emitted thermal radiation at the top of the atmosphere. Planetary albedo is the fraction of incoming solar flux reflected back to space. It includes reflection by the atmosphere, clouds and surface.",
+      "source": "https://ceres.larc.nasa.gov/data/general-product-info/",
       "topics": [
-        "atmosphere"
+        "atmosphere",
+        "albedo"
       ]
     },
     {
@@ -199,13 +266,14 @@
       "row": 1,
       "title": "Australian Black Summer",
       "subtitle": "2019–20 · Natural event",
-      "description": "Fire-driven thunderstorms carried smoke into the stratosphere. Chen used extinction, temperature and shortwave flux records to study its effects.",
+      "description": "Fire-driven thunderstorms carried smoke into the stratosphere. Chen used extinction, temperature and shortwave flux records to study its effects. Chen et al. compared simulated smoke forcing with regional CERES shortwave flux anomalies.",
       "papers": [
         "chen",
         "li"
       ],
       "topics": [
-        "atmosphere"
+        "atmosphere",
+        "albedo"
       ],
       "launchYear": 2019,
       "status": "retired"
@@ -216,12 +284,14 @@
       "row": 2,
       "title": "Pinatubo eruption",
       "subtitle": "1991 · Natural event",
-      "description": "The brief uses Pinatubo as a sulfate comparison. The temperature analysis shows stratospheric warming and tropospheric cooling.",
+      "description": "The brief uses Pinatubo as a sulfate comparison. The temperature analysis shows stratospheric warming and tropospheric cooling. ERBS measurements showed increased reflected sunlight after the eruption as sulfate aerosols spread.",
       "papers": [
-        "li"
+        "li",
+        "minnis-pinatubo"
       ],
       "topics": [
-        "atmosphere"
+        "atmosphere",
+        "albedo"
       ],
       "launchYear": 1991,
       "status": "retired",
@@ -269,18 +339,23 @@
       "kind": "dataset",
       "row": 0,
       "title": "CERES EBAF",
-      "subtitle": "Edition 4.1",
-      "description": "Monthly 1° top-of-atmosphere shortwave flux fields used to compare observed regional radiation anomalies with simulations.",
-      "source": "https://ceres.larc.nasa.gov/data/",
+      "subtitle": "Top of atmosphere · Editions 4.1 and 4.2.1",
+      "description": "Global monthly 1° fields of incoming solar and outgoing shortwave and longwave flux at the top of the atmosphere, used to derive planetary albedo and study changes in Earth’s energy budget.",
+      "source": "https://doi.org/10.5067/TERRA-AQUA-NOAA20/CERES/EBAF-TOA_L3B004.2.1",
       "papers": [
+        "loeb-continuity",
+        "loeb-ebaf",
+        "ceres-ed421",
+        "goessling-albedo",
         "chen"
       ],
       "topics": [
-        "atmosphere"
+        "atmosphere",
+        "albedo"
       ],
       "launchYear": 2000,
-      "lastUpdated": "2026-12-01",
-      "statusNote": "Maintenance status refers to the EBAF product family. The cited study uses Edition 4.1.",
+      "lastUpdated": "2026-02-10",
+      "statusNote": "The current Edition 4.2.1 series uses NOAA-20 from April 2022. Chen et al. analyzed Edition 4.1. Loeb et al. explain how overlapping observations were used to put the three satellite periods on a common basis.",
       "statusSource": "https://catalog.data.gov/dataset/ceres-energy-balanced-and-filled-ebaf-toa-monthly-means-data-in-netcdf-edition4-2-1"
     },
     {
@@ -289,17 +364,18 @@
       "row": 1,
       "title": "SAGE III v5.3",
       "subtitle": "Stratospheric aerosol extinction",
-      "description": "Multiwavelength extinction profiles used to estimate integrated stratospheric aerosol optical depth.",
+      "description": "Solar occultation measurements yield vertical aerosol extinction profiles at multiple wavelengths, which can be integrated to estimate stratospheric aerosol optical depth.",
       "source": "https://asdc.larc.nasa.gov/project/SAGE%20III-ISS",
       "papers": [
+        "kovilakam-omps",
         "chen"
       ],
       "topics": [
         "atmosphere"
       ],
       "launchYear": 2017,
-      "statusNote": "NASA has announced updates for Version 6. Maintenance of the Version 5.3 archive is unconfirmed.",
-      "statusSource": "https://science.nasa.gov/blogs/sage/2026/09/22/sage-iii-iss-science-team-meeting-highlights-advancements-in-aerosol-products-and-strong-global-partnerships-in-atmospheric-research/"
+      "statusNote": "NASA now processes new observations with Version 6.0. Version 5.3 is a legacy archive.",
+      "statusSource": "https://science.nasa.gov/mission/sage/sage-iii-iss/"
     },
     {
       "id": "mls",
@@ -327,9 +403,10 @@
       "row": 3,
       "title": "GridRad",
       "subtitle": "Gridded weather radar",
-      "description": "Three-dimensional reflectivity fields built from NEXRAD volume scans and used to interpret storm structure and air-mass history.",
+      "description": "Hourly three-dimensional reflectivity grids merge overlapping NEXRAD Level II scans across most of the contiguous U.S. GridRad v3.1 covers 1995–2017.",
       "source": "https://gridrad.org/data.html",
       "papers": [
+        "homeyer-gridrad",
         "bowman",
         "shen",
         "sharpe"
@@ -341,6 +418,73 @@
       "plannedUpdates": true,
       "statusNote": "1995 is the start of archive coverage. The project announced continuing additions to GridRad-Severe.",
       "statusSource": "https://gridrad.org/news.html"
+    },
+    {
+      "id": "low-albedo-2023",
+      "kind": "event",
+      "row": 0,
+      "title": "2023 low planetary albedo",
+      "subtitle": "Global reflectance anomaly",
+      "description": "CERES satellite data and ERA5 reanalysis showed exceptionally low planetary albedo in 2023. Goessling and colleagues found that reduced low cloud cover contributed to the decline.",
+      "papers": [
+        "goessling-albedo"
+      ],
+      "topics": [
+        "atmosphere",
+        "albedo"
+      ],
+      "launchYear": 2023
+    },
+    {
+      "id": "erbs",
+      "kind": "platform",
+      "row": 8,
+      "title": "Earth Radiation Budget Satellite",
+      "subtitle": "ERBS · ERBE nonscanner",
+      "topics": [
+        "atmosphere",
+        "albedo"
+      ],
+      "period": "October 1984 to October 2005.",
+      "contributors": "NASA Goddard Space Flight Center and NASA Langley Research Center",
+      "source": "https://science.nasa.gov/mission/erbs/",
+      "papers": [
+        "minnis-pinatubo"
+      ],
+      "launchYear": 1984,
+      "status": "retired"
+    },
+    {
+      "id": "erbe-nonscanner",
+      "kind": "method",
+      "row": 6,
+      "title": "Wide-field broadband radiometry",
+      "subtitle": "ERBE nonscanner",
+      "topics": [
+        "atmosphere",
+        "albedo"
+      ],
+      "description": "A wide-field radiometer collects light over a large portion of Earth at once, from horizon to horizon. The ERBE shortwave channel used a filter that passed wavelengths from about 0.2 to 5 µm. Processing accounts for viewing geometry to estimate outgoing flux over the observed region.",
+      "measures": "Reflected sunlight and outgoing thermal radiation. The shortwave flux and incoming sunlight can be used to estimate planetary albedo.",
+      "source": "https://asdc.larc.nasa.gov/documents/measures/quality_summaries/ERBE-Measures_DQS.pdf"
+    },
+    {
+      "id": "erbe-s10n",
+      "kind": "dataset",
+      "row": 4,
+      "title": "ERBE S-10N regional fluxes",
+      "subtitle": "ERBS nonscanner · Edition 4.1",
+      "topics": [
+        "atmosphere",
+        "albedo"
+      ],
+      "description": "An archived reprocessing of wide-field ERBS measurements into regional shortwave, longwave and net fluxes.",
+      "source": "https://catalog.data.gov/dataset/earth-radiation-budget-through-earth-radiation-budget-satellite-wide-field-of-view-nonscan-f1621",
+      "papers": [
+        "minnis-pinatubo"
+      ],
+      "launchYear": 1985,
+      "statusNote": "Minnis et al. analyzed observations from the same instrument before this archive edition was released."
     }
   ],
   "links": [
@@ -422,6 +566,36 @@
     [
       "mass-spectrometry",
       "dcotss",
+      "context"
+    ],
+    [
+      "terra",
+      "ceres-radiometer"
+    ],
+    [
+      "aqua",
+      "ceres-radiometer"
+    ],
+    [
+      "noaa-20",
+      "ceres-radiometer"
+    ],
+    [
+      "low-albedo-2023",
+      "ebaf",
+      "context"
+    ],
+    [
+      "erbs",
+      "erbe-nonscanner"
+    ],
+    [
+      "erbe-nonscanner",
+      "erbe-s10n"
+    ],
+    [
+      "erbe-nonscanner",
+      "pinatubo",
       "context"
     ]
   ]
