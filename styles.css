@@ -41,6 +41,21 @@ a { color: var(--green); text-underline-offset: .2em; }
 .primary { color: white; background: var(--green); border-color: var(--green); }
 .primary:hover { background: #326352; }
 
+.wip-banner {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: .6rem;
+  padding: 5px 16px;
+  border-bottom: 1px solid #ebd39d;
+  background: #fff2d1;
+  color: #5c3c17;
+  font-size: .75rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .masthead {
   flex: 0 0 58px;
   display: flex;
