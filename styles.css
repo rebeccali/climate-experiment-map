@@ -44,17 +44,29 @@ a { color: var(--green); text-underline-offset: .2em; }
 .wip-banner {
   flex: none;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: .6rem;
-  padding: 5px 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(14px, 2.6vh, 26px) clamp(16px, 4vw, 62px);
   border-bottom: 1px solid #ebd39d;
   background: #fff2d1;
   color: #5c3c17;
-  font-size: .75rem;
-  line-height: 1.4;
-  text-align: center;
 }
+.wip-banner strong { display: block; font-size: clamp(1.45rem, 3.4vw, 2.25rem); line-height: 1.1; }
+.wip-banner p { margin-top: 5px; font-size: .9rem; line-height: 1.35; }
+.wip-banner button {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #ae854d;
+  border-radius: 6px;
+  background: #fffaec;
+  color: inherit;
+  font-size: .85rem;
+  font-weight: 650;
+}
+.wip-banner button:hover { background: #ffe7ad; }
+.wip-banner button span { margin-left: .25em; font-size: 1.1rem; }
 
 .masthead {
   flex: 0 0 58px;
