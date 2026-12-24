@@ -951,6 +951,11 @@ $("#import-draft").addEventListener("click", () => {
   writeGraph("map", { graph: localDraft }, "Browser edits imported.", { onSuccess: () => { localDraft = null; } });
 });
 
+$("#dismiss-wip")?.addEventListener("click", () => {
+  $("#wip-banner").hidden = true;
+  $(".brand").focus();
+});
+
 async function start() {
   try {
     const response = await api("map");
